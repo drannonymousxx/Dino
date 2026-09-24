@@ -1,0 +1,101 @@
+cmake_minimum_required(VERSION 3.20)
+project(RelayX VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Reusable core library target
+add_library(relayx_core STATIC
+    src/common/Types.cpp
+    src/common/Result.cpp
+    src/common/MessageId.cpp
+    src/common/DeviceId.cpp
+    src/packet/Message.cpp
+    src/packet/Packet.cpp
+    src/protocol/PacketValidator.cpp
+    src/protocol/BinarySerializer.cpp
+    src/crypto/PublicKey.cpp
+    src/crypto/PrivateKey.cpp
+    src/crypto/DeviceIdentity.cpp
+    src/crypto/MemoryKeyStore.cpp
+    src/crypto/CryptoEngine.cpp
+    src/crypto/ReplayFilter.cpp
+    src/crypto/TrustPolicy.cpp
+)
+
+target_include_directories(relayx_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+if(MSVC)
+    target_compile_options(relayx_core PRIVATE /W4 /WX /utf-8)
+else()
+    target_compile_options(relayx_core PRIVATE -Wall -Wextra -Werror -Wpedantic)
+endif()
+
+# Disable third-party tests in FetchContent dependencies
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+
+include(FetchContent)
+
+# libsodium dependency for Ed25519 and XChaCha20-Poly1305 AEAD cryptography
+FetchContent_Declare(
+    libsodium
+    GIT_REPOSITORY https://github.com/robinlinden/libsodium-cmake.git
+    GIT_TAG master
+)
+
+FetchContent_MakeAvailable(libsodium)
+
+if(TARGET sodium)
+    target_link_libraries(relayx_core PUBLIC sodium)
+    target_compile_definitions(relayx_core PUBLIC HAVE_LIBSODIUM=1)
+elseif(TARGET libsodium)
+    target_link_libraries(relayx_core PUBLIC libsodium)
+    target_compile_definitions(relayx_core PUBLIC HAVE_LIBSODIUM=1)
+endif()
+
+# Minimal Phase 2 node executable
+add_executable(relayx_node
+    src/main.cpp
+)
+target_link_libraries(relayx_node PRIVATE relayx_core)
+if(MSVC)
+    target_compile_options(relayx_node PRIVATE /W4 /WX /utf-8)
+else()
+    target_compile_options(relayx_node PRIVATE -Wall -Wextra -Werror -Wpedantic)
+endif()
+
+# Automated Unit Test Suite
+include(CTest)
+enable_testing()
+
+FetchContent_Declare(
+    googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG v1.14.0
+)
+
+# Prevent overriding the parent project's compiler/linker settings on Windows
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+add_executable(relayx_tests
+    tests/unit/test_message.cpp
+    tests/unit/test_packet.cpp
+    tests/unit/test_serializer.cpp
+    tests/unit/test_crypto.cpp
+    tests/unit/test_security_negative.cpp
+)
+target_link_libraries(relayx_tests PRIVATE relayx_core gtest_main)
+if(MSVC)
+    target_compile_options(relayx_tests PRIVATE /W4 /WX /utf-8)
+else()
+    target_compile_options(relayx_tests PRIVATE -Wall -Wextra -Werror -Wpedantic)
+endif()
+
+include(GoogleTest)
+gtest_discover_tests(relayx_tests)
+
+
