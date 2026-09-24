@@ -10,3 +10,7 @@ CMakeCache.txt
 .vs/
 .idea/
 .vscode/
+*.db
+*.db-wal
+*.db-shm
+

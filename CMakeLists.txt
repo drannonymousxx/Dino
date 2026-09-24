@@ -1,9 +1,26 @@
 cmake_minimum_required(VERSION 3.20)
-project(RelayX VERSION 0.1.0 LANGUAGES CXX)
+project(RelayX VERSION 0.1.0 LANGUAGES C CXX)
+
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Bundled SQLite 3 amalgamation
+add_library(sqlite3 STATIC
+    third_party/sqlite/sqlite3.c
+)
+target_include_directories(sqlite3 PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/sqlite
+)
+target_compile_definitions(sqlite3 PRIVATE
+    SQLITE_THREADSAFE=1
+    SQLITE_DEFAULT_WAL_SYNCHRONOUS=1
+    SQLITE_OMIT_LOAD_EXTENSION=1
+)
+if(MSVC)
+    target_compile_options(sqlite3 PRIVATE /W3)
+endif()
 
 # Reusable core library target
 add_library(relayx_core STATIC
@@ -22,6 +39,8 @@ add_library(relayx_core STATIC
     src/crypto/CryptoEngine.cpp
     src/crypto/ReplayFilter.cpp
     src/crypto/TrustPolicy.cpp
+    src/storage/SqliteDb.cpp
+    src/storage/SqliteStore.cpp
 )
 
 target_include_directories(relayx_core PUBLIC
@@ -49,11 +68,13 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(libsodium)
 
 if(TARGET sodium)
-    target_link_libraries(relayx_core PUBLIC sodium)
+    target_link_libraries(relayx_core PUBLIC sodium sqlite3)
     target_compile_definitions(relayx_core PUBLIC HAVE_LIBSODIUM=1)
 elseif(TARGET libsodium)
-    target_link_libraries(relayx_core PUBLIC libsodium)
+    target_link_libraries(relayx_core PUBLIC libsodium sqlite3)
     target_compile_definitions(relayx_core PUBLIC HAVE_LIBSODIUM=1)
+else()
+    target_link_libraries(relayx_core PUBLIC sqlite3)
 endif()
 
 # Minimal Phase 2 node executable
@@ -87,6 +108,7 @@ add_executable(relayx_tests
     tests/unit/test_serializer.cpp
     tests/unit/test_crypto.cpp
     tests/unit/test_security_negative.cpp
+    tests/unit/test_storage.cpp
 )
 target_link_libraries(relayx_tests PRIVATE relayx_core gtest_main)
 if(MSVC)

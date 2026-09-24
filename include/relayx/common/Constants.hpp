@@ -47,6 +47,13 @@ inline constexpr uint8_t MAGIC_BYTES_V2[4] = {'R', 'L', 'X', '2'};
 // Default magic bytes alias (resolves to V1 for backward compat serializer)
 inline constexpr uint8_t MAGIC_BYTES[4] = {'R', 'L', 'X', '1'};
 
+// Maximum stored packets limit in local DB
+inline constexpr std::size_t MAX_STORED_PACKETS = 10000;
+
+// Maximum stored replay hashes limit in local DB
+inline constexpr std::size_t MAX_REPLAY_ENTRIES = 50000;
+
 } // namespace relayx
 
 #endif // RELAYX_COMMON_CONSTANTS_HPP
+

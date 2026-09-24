@@ -6,8 +6,11 @@
 #include "relayx/crypto/CryptoEngine.hpp"
 #include "relayx/crypto/DeviceIdentity.hpp"
 #include "relayx/crypto/IKeyStore.hpp"
+#include "relayx/storage/SqliteStore.hpp"
 #include <iostream>
 #include <chrono>
+#include <filesystem>
+
 
 int main() {
     std::cout << "RelayX Node — Protocol Version "
@@ -171,7 +174,60 @@ int main() {
     }
     std::cout << "[OK] Phase 2: Payload decrypted and verified\n";
 
-    std::cout << "===================================\n";
-    std::cout << "RelayX Phase 2 Verification: ALL TESTS PASSED\n";
+    // --- Phase 3 Smoke Test ---
+    std::string test_db_file = "relayx_test.db";
+    std::error_code ec;
+    std::filesystem::remove(test_db_file, ec);
+    std::filesystem::remove(test_db_file + "-wal", ec);
+    std::filesystem::remove(test_db_file + "-shm", ec);
+
+    {
+        auto db_open_res = relayx::SqliteStore::open(test_db_file);
+        if (db_open_res.is_err()) {
+            std::cerr << "Phase 3 FAIL: SqliteStore open: " << db_open_res.error_message() << std::endl;
+            return 1;
+        }
+        auto store = std::move(db_open_res.value());
+        std::cout << "[OK] Phase 3: SqliteStore initialized (" << test_db_file << ")" << std::endl;
+
+        std::string msg_id = "018f4a72-6a5b-7c3d-8e9f-0123456789ab";
+        auto insert_res = store.insert(msg_id, v2_pkt, v2_ser.value(), now);
+        if (insert_res.is_err()) {
+            std::cerr << "Phase 3 FAIL: packet insert: " << insert_res.error_message() << std::endl;
+            return 1;
+        }
+        std::cout << "[OK] Phase 3: V2 packet persisted to SQLite" << std::endl;
+
+        auto record_res = store.get(msg_id);
+        if (record_res.is_err()) {
+            std::cerr << "Phase 3 FAIL: packet get: " << record_res.error_message() << std::endl;
+            return 1;
+        }
+        std::cout << "[OK] Phase 3: Packet record retrieved from SQLite" << std::endl;
+
+        auto state_res = store.set_state(msg_id, relayx::DeliveryState::PENDING_FORWARD);
+        if (state_res.is_err()) {
+            std::cerr << "Phase 3 FAIL: state transition: " << state_res.error_message() << std::endl;
+            return 1;
+        }
+        std::cout << "[OK] Phase 3: Packet state updated to PENDING_FORWARD" << std::endl;
+
+        std::string test_hash = "abc123def4567890abc123def4567890abc123def4567890abc123def4567890";
+        auto replay_res = store.mark_seen(test_hash, now + 3600);
+        if (replay_res.is_err()) {
+            std::cerr << "Phase 3 FAIL: replay mark_seen: " << replay_res.error_message() << std::endl;
+            return 1;
+        }
+        std::cout << "[OK] Phase 3: Replay hash persisted" << std::endl;
+    } // SqliteStore destructed and closed here before file cleanup
+
+    std::filesystem::remove(test_db_file, ec);
+    std::filesystem::remove(test_db_file + "-wal", ec);
+    std::filesystem::remove(test_db_file + "-shm", ec);
+
+    std::cout << "===================================" << std::endl;
+    std::cout << "RelayX Phase 3 Verification: ALL TESTS PASSED" << std::endl;
     return 0;
 }
+
+
