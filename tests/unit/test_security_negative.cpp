@@ -6,6 +6,7 @@
 #include "relayx/crypto/CryptoEngine.hpp"
 #include "relayx/crypto/DeviceIdentity.hpp"
 #include "relayx/crypto/ReplayFilter.hpp"
+#include "relayx/crypto/TrustPolicy.hpp"
 #include "relayx/packet/Message.hpp"
 #include "relayx/packet/Packet.hpp"
 #include "relayx/common/Constants.hpp"
@@ -52,7 +53,7 @@ TEST_F(SecurityNegativeTest, DeserializeBadMagicFails) {
 
 TEST_F(SecurityNegativeTest, DeserializeMagicVersionMismatchFails) {
     // Magic says "RLX1" but version byte says 2
-    std::vector<uint8_t> buf(FIXED_HEADER_SIZE_V1 + 10, 0x00);
+    std::vector<uint8_t> buf(relayx::FIXED_HEADER_SIZE_V1 + 10, 0x00);
     buf[0] = 'R'; buf[1] = 'L'; buf[2] = 'X'; buf[3] = '1';
     buf[4] = 0x02; // version 2 with V1 magic
     buf[5] = 0x01; // PacketType::MESSAGE
@@ -65,7 +66,7 @@ TEST_F(SecurityNegativeTest, DeserializeMagicVersionMismatchFails) {
 
 TEST_F(SecurityNegativeTest, DeserializeUnsupportedVersionFails) {
     // Magic "RLX1" but version = 99
-    std::vector<uint8_t> buf(FIXED_HEADER_SIZE_V1 + 10, 0x00);
+    std::vector<uint8_t> buf(relayx::FIXED_HEADER_SIZE_V1 + 10, 0x00);
     buf[0] = 'R'; buf[1] = 'L'; buf[2] = 'X'; buf[3] = '1';
     buf[4] = 0x63; // version 99
 
@@ -469,7 +470,11 @@ TEST_F(SecurityNegativeTest, DeserializeNullPointerFails) {
 // ===========================================================================
 
 TEST_F(SecurityNegativeTest, DeserializeV2EmptyDeviceIdFails) {
-    // Build a V2-like frame with dev_id_len = 0
+    // Build a V2-like frame with dev_id_len = 0.
+    // Buffer must be >= FIXED_HEADER_SIZE_V1 (37 bytes) to pass the minimum-
+    // header guard and reach the dev_id_len == 0 check in the deserializer.
+    // Layout: Magic[4]+Ver[1]+Type[1]+Priority[1]+TTL[4]+Hop[4]+
+    //         CreatedAt[8]+ExpiresAt[8]+DevIdLen[2]+Padding[4] = 37 bytes
     std::vector<uint8_t> buf;
     buf.push_back('R'); buf.push_back('L'); buf.push_back('X'); buf.push_back('2');
     buf.push_back(0x02); // version 2
@@ -481,9 +486,9 @@ TEST_F(SecurityNegativeTest, DeserializeV2EmptyDeviceIdFails) {
     for (int i = 7; i >= 0; --i) buf.push_back(static_cast<uint8_t>((ts >> (i*8)) & 0xFF));
     uint64_t ex = 1700003600ULL;
     for (int i = 7; i >= 0; --i) buf.push_back(static_cast<uint8_t>((ex >> (i*8)) & 0xFF));
-    // DevIdLen = 0 (invalid!)
-    buf.push_back(0x00);
-    buf.push_back(0x00);
+    // DevIdLen = 0 (invalid!) — 33 bytes so far; pad to >=37 so we reach the check
+    buf.push_back(0x00); buf.push_back(0x00); // DevIdLen = 0
+    buf.push_back(0x00); buf.push_back(0x00); buf.push_back(0x00); buf.push_back(0x00); // padding
 
     auto res = relayx::Serializer::deserialize(buf);
     EXPECT_TRUE(res.is_err());

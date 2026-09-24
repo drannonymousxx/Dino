@@ -9,7 +9,9 @@
 #include "relayx/crypto/ReplayFilter.hpp"
 #include "relayx/crypto/TrustPolicy.hpp"
 #include "relayx/packet/Packet.hpp"
+#include "relayx/protocol/Serializer.hpp"
 #include "relayx/common/Constants.hpp"
+#include "relayx/common/DeviceId.hpp"
 #include <vector>
 #include <string>
 
