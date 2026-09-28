@@ -13,4 +13,5 @@ CMakeCache.txt
 *.db
 *.db-wal
 *.db-shm
+*.res
 

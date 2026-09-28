@@ -55,6 +55,7 @@ endif()
 
 # Disable third-party tests in FetchContent dependencies
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(SODIUM_DISABLE_TESTS ON CACHE BOOL "" FORCE)
 
 include(FetchContent)
 
