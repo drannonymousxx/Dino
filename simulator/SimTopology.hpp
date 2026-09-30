@@ -77,6 +77,13 @@ public:
     // One call delivers all currently queued packets one hop forward.
     void step();
 
+    // Phase 5: Automated forwarding + delivery in one call.
+    // For each node: Router selects eligible RECEIVED packets and sends them to
+    // all connected peers, then step() flushes the transport queues.
+    // retry_pending — if true, also attempt to forward PENDING_FORWARD packets
+    // that failed on a previous route_step() (e.g., due to a link outage).
+    void route_step(bool retry_pending = false);
+
     // Retrieve a registered node by DeviceId (returns nullptr if not found).
     [[nodiscard]] std::shared_ptr<SimNode> get_node(const DeviceId& id) const;
 

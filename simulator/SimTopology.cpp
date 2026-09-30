@@ -3,6 +3,9 @@
 
 #include "SimTopology.hpp"
 #include "SimNode.hpp"
+#include "Router.hpp"
+
+#include <chrono>
 
 namespace relayx {
 
@@ -79,6 +82,31 @@ void SimTopology::step() {
 std::shared_ptr<SimNode> SimTopology::get_node(const DeviceId& id) const {
     auto it = nodes_.find(id.value());
     return (it != nodes_.end()) ? it->second : nullptr;
+}
+
+void SimTopology::route_step(bool retry_pending) {
+    // Determine current time once for the entire step.
+    uint64_t now = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::system_clock::now().time_since_epoch()
+        ).count()
+    );
+
+    // Phase 5: For each node, run the Router then flush transport queues.
+    for (const auto& id : node_order_) {
+        auto node_it = nodes_.find(id.value());
+        if (node_it == nodes_.end()) continue;
+        SimNode& node = *node_it->second;
+
+        Router router(node);
+        router.forward_all(node_order_, now);
+        if (retry_pending) {
+            router.retry_pending(node_order_, now);
+        }
+    }
+
+    // Flush all transport queues so bytes arrive at their destination nodes.
+    step();
 }
 
 } // namespace relayx

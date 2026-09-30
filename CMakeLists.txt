@@ -97,6 +97,7 @@ add_library(relayx_sim_lib STATIC
     simulator/SimTransport.cpp
     simulator/SimTopology.cpp
     simulator/SimNode.cpp
+    simulator/Router.cpp
 )
 
 target_include_directories(relayx_sim_lib
@@ -150,6 +151,7 @@ add_executable(relayx_tests
     tests/unit/test_storage.cpp
     tests/unit/test_sim_transport.cpp
     tests/unit/test_sim_node_topology.cpp
+    tests/unit/test_routing.cpp
 )
 target_link_libraries(relayx_tests PRIVATE relayx_core relayx_sim_lib gtest_main)
 target_include_directories(relayx_tests PRIVATE

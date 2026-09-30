@@ -17,6 +17,7 @@
 #include "relayx/common/ProtocolVersion.hpp"
 #include "relayx/storage/IPacketStore.hpp"
 
+#include <chrono>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -27,11 +28,17 @@ namespace {
 
 // ── Fixture helpers ────────────────────────────────────────────────────────────
 
-// Ephemeral DB path — unique per test via counter.
+// Ephemeral DB path — unique per test via counter + per-run seed.
 static std::string make_db_path(const std::string& label) {
     static int counter = 0;
+    // Seed changes each process launch, preventing leftover DB files from
+    // a prior test run being reopened with stale packet data.
+    static const auto seed = static_cast<uint32_t>(
+        std::chrono::high_resolution_clock::now().time_since_epoch().count() & 0xFFFFFFFFu);
     auto tmp = std::filesystem::temp_directory_path()
-               / ("relayx_test_" + label + "_" + std::to_string(++counter) + ".db");
+               / ("relayx_test_" + label + "_"
+                  + std::to_string(seed) + "_"
+                  + std::to_string(++counter) + ".db");
     return tmp.string();
 }
 

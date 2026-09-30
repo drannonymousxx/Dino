@@ -152,8 +152,13 @@ int main() {
     if (init.is_err()) fail("CryptoEngine::initialize: " + init.error_message());
     std::cout << "[OK] CryptoEngine initialized\n";
 
-    // Temporary DB directory.
+    // Temporary DB directory — wipe first to avoid stale replay-filter state
+    // from a prior run causing duplicate-rejection on the fresh packets below.
     std::filesystem::path tmp_dir = std::filesystem::temp_directory_path() / "relayx_sim";
+    {
+        std::error_code ec_pre;
+        std::filesystem::remove_all(tmp_dir, ec_pre); // ignore errors (dir may not exist)
+    }
     std::filesystem::create_directories(tmp_dir);
 
     auto db = [&](const std::string& name) -> std::string {
