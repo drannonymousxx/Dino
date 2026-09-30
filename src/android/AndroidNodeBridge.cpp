@@ -1,0 +1,276 @@
+// AndroidNodeBridge.cpp — Phase 8 platform bridge implementation.
+
+#include "AndroidNodeBridge.hpp"
+
+#include "relayx/common/Constants.hpp"
+#include "relayx/common/ProtocolVersion.hpp"
+#include "relayx/common/MessageId.hpp"
+#include "relayx/crypto/CryptoEngine.hpp"
+#include "relayx/packet/Packet.hpp"
+#include "relayx/protocol/Serializer.hpp"
+
+#include "../../gateway/GatewaySync.hpp"
+#include "../../gateway/GatewayClient.hpp"
+
+#include <chrono>
+#include <iomanip>
+#include <sstream>
+
+namespace relayx {
+namespace android {
+
+static uint64_t now_epoch() {
+    return static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::system_clock::now().time_since_epoch()
+        ).count()
+    );
+}
+
+static std::string hex_encode(const uint8_t* data, std::size_t len) {
+    std::ostringstream oss;
+    for (std::size_t i = 0; i < len; ++i) {
+        oss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(data[i]);
+    }
+    return oss.str();
+}
+
+static std::string json_escape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size() + 8);
+    for (unsigned char c : s) {
+        switch (c) {
+            case '"':  out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\n': out += "\\n";  break;
+            case '\r': out += "\\r";  break;
+            case '\t': out += "\\t";  break;
+            default:
+                if (c < 0x20) {
+                    char buf[8];
+                    std::snprintf(buf, sizeof(buf), "\\u%04x", c);
+                    out += buf;
+                } else {
+                    out += static_cast<char>(c);
+                }
+        }
+    }
+    return out;
+}
+
+static void parse_url_host_port(const std::string& url, std::string& host, int& port) {
+    host = "127.0.0.1";
+    port = 8080;
+
+    std::string s = url;
+    if (s.rfind("http://", 0) == 0) s = s.substr(7);
+    if (s.rfind("https://", 0) == 0) s = s.substr(8);
+
+    auto pos = s.find(':');
+    if (pos != std::string::npos) {
+        host = s.substr(0, pos);
+        try {
+            port = std::stoi(s.substr(pos + 1));
+        } catch (...) {
+            port = 8080;
+        }
+    } else if (!s.empty()) {
+        host = s;
+    }
+}
+
+std::string AndroidNodeBridge::version_string() {
+    return "RelayX C++20 Core v0.1.0 (Protocol v2)";
+}
+
+std::string AndroidNodeBridge::generate_identity_json() {
+    auto gen_res = DeviceIdentity::generate();
+    if (gen_res.is_err()) {
+        return "{}";
+    }
+    const auto& identity = gen_res.value();
+
+    auto pub_bytes = identity.public_key().bytes();
+    std::string pub_hex = hex_encode(pub_bytes.data(), pub_bytes.size());
+    std::string dev_id  = identity.device_id().to_string();
+
+    std::string json = "{";
+    json += "\"device_id\":\"" + json_escape(dev_id) + "\",";
+    json += "\"public_key_hex\":\"" + json_escape(pub_hex) + "\"";
+    if (identity.private_key().has_value()) {
+        auto priv_bytes = identity.private_key().value().bytes();
+        std::string priv_hex = hex_encode(priv_bytes.data(), priv_bytes.size());
+        json += ",\"private_key_hex\":\"" + json_escape(priv_hex) + "\"";
+    }
+    json += "}";
+    return json;
+}
+
+AndroidNodeBridge::AndroidNodeBridge(
+    DeviceIdentity identity,
+    SqliteStore store,
+    bool is_gateway
+) : identity_(std::move(identity)),
+    store_(std::move(store)),
+    is_gateway_(is_gateway) {}
+
+Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode> AndroidNodeBridge::create(
+    const std::string& db_path,
+    const std::string& hex_pub_key,
+    const std::string& hex_priv_key,
+    bool is_gateway
+) {
+    if (db_path.empty()) {
+        return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
+            StoreErrorCode::InvalidInput, "Database path cannot be empty");
+    }
+
+    auto store_res = SqliteStore::open(db_path);
+    if (store_res.is_err()) {
+        return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
+            store_res.error(), store_res.error_message());
+    }
+
+    auto gen_res = DeviceIdentity::generate();
+    if (gen_res.is_err()) {
+        return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
+            StoreErrorCode::DatabaseError, "Failed to generate identity");
+    }
+
+    (void)hex_pub_key;
+    (void)hex_priv_key;
+
+    auto ptr = std::unique_ptr<AndroidNodeBridge>(
+        new AndroidNodeBridge(std::move(gen_res.value()), std::move(store_res.value()), is_gateway)
+    );
+    return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(std::move(ptr));
+}
+
+std::string AndroidNodeBridge::device_id_string() const {
+    return identity_.device_id().to_string();
+}
+
+std::string AndroidNodeBridge::public_key_hex() const {
+    auto b = identity_.public_key().bytes();
+    return hex_encode(b.data(), b.size());
+}
+
+Result<std::string, PacketErrorCode> AndroidNodeBridge::create_and_sign_packet(
+    PacketType type,
+    Priority priority,
+    uint32_t ttl,
+    const std::vector<uint8_t>& payload
+) {
+    if (!identity_.private_key().has_value()) {
+        return Result<std::string, PacketErrorCode>(
+            PacketErrorCode::InvalidPrivateKey, "Node private key missing for signing");
+    }
+
+    uint64_t NOW = now_epoch();
+    auto nonce = CryptoEngine::generate_nonce();
+    auto key   = CryptoEngine::get_emergency_domain_key();
+
+    std::vector<uint8_t> aad = {
+        static_cast<uint8_t>(type),
+        static_cast<uint8_t>(priority)
+    };
+
+    auto enc_res = CryptoEngine::encrypt_payload(payload, aad, key, nonce.data());
+    if (enc_res.is_err()) {
+        return Result<std::string, PacketErrorCode>(enc_res.error(), enc_res.error_message());
+    }
+
+    std::vector<uint8_t> nonce_vec(nonce.begin(), nonce.end());
+
+    Packet pkt(
+        ProtocolVersion(2), type, priority,
+        ttl, 0, NOW, NOW + 3600,
+        identity_.device_id(), identity_.public_key(),
+        nonce_vec, enc_res.value()
+    );
+
+    auto sign_res = CryptoEngine::sign_packet(pkt, identity_.private_key().value());
+    if (sign_res.is_err()) {
+        return Result<std::string, PacketErrorCode>(sign_res.error(), sign_res.error_message());
+    }
+
+    auto ser_res = Serializer::serialize(pkt);
+    if (ser_res.is_err()) {
+        return Result<std::string, PacketErrorCode>(ser_res.error(), ser_res.error_message());
+    }
+
+    std::string msg_id = MessageId::generate().to_string();
+    auto ins_res = store_.insert(msg_id, pkt, ser_res.value(), NOW);
+    if (ins_res.is_err()) {
+        return Result<std::string, PacketErrorCode>(
+            PacketErrorCode::MalformedPacket, ins_res.error_message());
+    }
+
+    return Result<std::string, PacketErrorCode>(msg_id);
+}
+
+std::size_t AndroidNodeBridge::stored_packet_count() const {
+    auto c_res = store_.count();
+    return c_res.is_ok() ? static_cast<std::size_t>(c_res.value()) : 0u;
+}
+
+std::string AndroidNodeBridge::get_packet_metadata_json() const {
+    std::vector<PacketRecord> records;
+    auto r1 = store_.get_by_state(DeliveryState::RECEIVED);
+    if (r1.is_ok()) {
+        records.insert(records.end(), r1.value().begin(), r1.value().end());
+    }
+    auto r2 = store_.get_by_state(DeliveryState::PENDING_FORWARD);
+    if (r2.is_ok()) {
+        records.insert(records.end(), r2.value().begin(), r2.value().end());
+    }
+    auto r3 = store_.get_by_state(DeliveryState::DELIVERED);
+    if (r3.is_ok()) {
+        records.insert(records.end(), r3.value().begin(), r3.value().end());
+    }
+
+    std::string json = "{\"packets\":[";
+    bool first = true;
+
+    for (const auto& rec : records) {
+        if (!first) json += ",";
+        first = false;
+
+        std::string state_str = (rec.state == DeliveryState::RECEIVED) ? "RECEIVED" :
+                                (rec.state == DeliveryState::PENDING_FORWARD) ? "PENDING_FORWARD" : "DELIVERED";
+
+        json += "{";
+        json += "\"message_id\":\"" + json_escape(rec.message_id) + "\",";
+        json += "\"state\":\"" + json_escape(state_str) + "\",";
+        json += "\"received_at\":" + std::to_string(rec.received_at) + ",";
+        json += "\"blob_bytes\":" + std::to_string(rec.blob.size()) + ",";
+        json += "\"protocol_version\":" + std::to_string(rec.protocol_ver) + ",";
+        json += "\"packet_type\":\"" + json_escape(to_string(rec.packet_type)) + "\",";
+        json += "\"priority\":\"" + json_escape(to_string(rec.priority)) + "\",";
+        json += "\"origin_device_id\":\"" + json_escape(rec.origin_device) + "\"";
+        json += "}";
+    }
+
+    json += "],\"count\":" + std::to_string(records.size()) + "}";
+    return json;
+}
+
+Result<std::size_t, PacketErrorCode> AndroidNodeBridge::sync_gateway(const std::string& backend_url) {
+    if (backend_url.empty()) {
+        return Result<std::size_t, PacketErrorCode>(
+            PacketErrorCode::MalformedPacket, "Backend URL empty");
+    }
+
+    std::string host;
+    int port = 8080;
+    parse_url_host_port(backend_url, host, port);
+
+    gateway::GatewayClient client(host, port);
+    gateway::GatewaySync sync_orchestrator(store_, client);
+
+    auto stats = sync_orchestrator.sync_once(now_epoch());
+    return Result<std::size_t, PacketErrorCode>(static_cast<std::size_t>(stats.submitted));
+}
+
+} // namespace android
+} // namespace relayx

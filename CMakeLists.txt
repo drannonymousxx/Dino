@@ -189,6 +189,37 @@ else()
     target_compile_options(relayx_backend PRIVATE -Wall -Wextra -Werror -Wpedantic)
 endif()
 
+# ── Phase 8: Android + C++ NDK/JNI Integration ──────────────────────────────
+
+add_library(relayx_android_lib STATIC
+    src/android/AndroidNodeBridge.cpp
+)
+target_include_directories(relayx_android_lib
+    PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/src/android
+            ${CMAKE_CURRENT_SOURCE_DIR}/include
+            ${CMAKE_CURRENT_SOURCE_DIR}/gateway
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/android
+)
+target_link_libraries(relayx_android_lib PUBLIC relayx_core relayx_gateway_lib relayx_backend_lib)
+if(MSVC)
+    target_compile_options(relayx_android_lib PRIVATE /W4 /WX /utf-8)
+else()
+    target_compile_options(relayx_android_lib PRIVATE -Wall -Wextra -Werror -Wpedantic)
+endif()
+
+# JNI Shared Library target (when JNI headers are available)
+find_package(JNI QUIET)
+if(JNI_FOUND)
+    add_library(relayx_jni SHARED
+        src/android/relayx_jni.cpp
+    )
+    target_include_directories(relayx_jni PRIVATE ${JNI_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/src/android)
+    target_link_libraries(relayx_jni PRIVATE relayx_android_lib)
+    if(MSVC)
+        target_compile_options(relayx_jni PRIVATE /W3 /utf-8)
+    endif()
+endif()
+
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Automated Unit Test Suite
@@ -216,9 +247,11 @@ add_executable(relayx_tests
     tests/unit/test_sim_node_topology.cpp
     tests/unit/test_routing.cpp
     tests/unit/test_gateway.cpp
+    tests/unit/test_android_bridge.cpp
 )
-target_link_libraries(relayx_tests PRIVATE relayx_core relayx_sim_lib relayx_gateway_lib gtest_main)
+target_link_libraries(relayx_tests PRIVATE relayx_core relayx_sim_lib relayx_gateway_lib relayx_android_lib gtest_main)
 target_include_directories(relayx_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/android
     ${CMAKE_CURRENT_SOURCE_DIR}/simulator
     ${CMAKE_CURRENT_SOURCE_DIR}/simulator/include
     ${CMAKE_CURRENT_SOURCE_DIR}/gateway

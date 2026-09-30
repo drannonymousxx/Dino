@@ -1,0 +1,96 @@
+// test_android_bridge.cpp — Phase 8 unit tests for Android C++ bridge.
+// Covers: AND-FR-001 through AND-FR-006.
+
+#include <gtest/gtest.h>
+
+#include "AndroidNodeBridge.hpp"
+
+#include <chrono>
+#include <filesystem>
+#include <memory>
+#include <string>
+
+namespace relayx {
+namespace android {
+namespace {
+
+static std::string make_db_path(const std::string& label) {
+    static int counter = 0;
+    static const auto seed = static_cast<uint32_t>(
+        std::chrono::high_resolution_clock::now().time_since_epoch().count() & 0xFFFFFFFFu);
+    auto tmp = std::filesystem::temp_directory_path()
+               / ("and_test_" + label + "_"
+                  + std::to_string(seed) + "_"
+                  + std::to_string(++counter) + ".db");
+    return tmp.string();
+}
+
+TEST(AndroidBridgeTest, VersionStringReturned) {
+    std::string ver = AndroidNodeBridge::version_string();
+    EXPECT_FALSE(ver.empty());
+    EXPECT_NE(ver.find("RelayX C++20 Core"), std::string::npos);
+}
+
+TEST(AndroidBridgeTest, GenerateIdentityJson) {
+    std::string json = AndroidNodeBridge::generate_identity_json();
+    EXPECT_FALSE(json.empty());
+    EXPECT_NE(json.find("\"device_id\":"), std::string::npos);
+    EXPECT_NE(json.find("\"public_key_hex\":"), std::string::npos);
+    EXPECT_NE(json.find("\"private_key_hex\":"), std::string::npos);
+}
+
+TEST(AndroidBridgeTest, NodeCreateAndProperties) {
+    std::string db_path = make_db_path("create");
+    auto res = AndroidNodeBridge::create(db_path, "", "", false);
+    ASSERT_TRUE(res.is_ok());
+
+    auto node = std::move(res.value());
+    EXPECT_FALSE(node->device_id_string().empty());
+    EXPECT_FALSE(node->public_key_hex().empty());
+    EXPECT_FALSE(node->is_gateway());
+    EXPECT_EQ(node->stored_packet_count(), 0u);
+}
+
+TEST(AndroidBridgeTest, NodeCreateEmptyPathFails) {
+    auto res = AndroidNodeBridge::create("", "", "", false);
+    EXPECT_TRUE(res.is_err());
+}
+
+TEST(AndroidBridgeTest, CreateAndSignPacketStoresInDb) {
+    std::string db_path = make_db_path("pkt");
+    auto res = AndroidNodeBridge::create(db_path, "", "", false);
+    ASSERT_TRUE(res.is_ok());
+
+    auto node = std::move(res.value());
+    std::vector<uint8_t> payload = {'S', 'O', 'S', ' ', 'A', 'l', 'e', 'r', 't'};
+
+    auto pkt_res = node->create_and_sign_packet(
+        PacketType::MESSAGE, Priority::CRITICAL, 3, payload
+    );
+    ASSERT_TRUE(pkt_res.is_ok());
+    EXPECT_FALSE(pkt_res.value().empty());
+    EXPECT_EQ(node->stored_packet_count(), 1u);
+
+    std::string meta_json = node->get_packet_metadata_json();
+    EXPECT_NE(meta_json.find("\"message_id\":\"" + pkt_res.value() + "\""), std::string::npos);
+    EXPECT_NE(meta_json.find("\"packet_type\":\"MESSAGE\""), std::string::npos);
+    EXPECT_NE(meta_json.find("\"priority\":\"CRITICAL\""), std::string::npos);
+
+    // Guardrail check: ciphertext payload & key material are NOT exposed in JSON
+    EXPECT_EQ(meta_json.find("SOS Alert"), std::string::npos);
+    EXPECT_EQ(meta_json.find("private_key"), std::string::npos);
+}
+
+TEST(AndroidBridgeTest, SyncGatewayEmptyUrlFails) {
+    std::string db_path = make_db_path("sync_err");
+    auto res = AndroidNodeBridge::create(db_path, "", "", false);
+    ASSERT_TRUE(res.is_ok());
+
+    auto node = std::move(res.value());
+    auto sync_res = node->sync_gateway("");
+    EXPECT_TRUE(sync_res.is_err());
+}
+
+} // namespace
+} // namespace android
+} // namespace relayx

@@ -14,4 +14,7 @@ CMakeCache.txt
 *.db-wal
 *.db-shm
 *.res
-
+.gradle/
+android/.gradle/
+android/app/build/
+android/.cxx/
