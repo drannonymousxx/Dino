@@ -68,6 +68,16 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(libsodium)
 
+# cpp-httplib — header-only HTTP/1.1 client+server (Phase 6 gateway+backend)
+set(HTTPLIB_USE_OPENSSL_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_REQUIRE_OPENSSL OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+    httplib
+    GIT_REPOSITORY https://github.com/yhirose/cpp-httplib.git
+    GIT_TAG v0.18.5
+)
+FetchContent_MakeAvailable(httplib)
+
 if(TARGET sodium)
     target_link_libraries(relayx_core PUBLIC sodium sqlite3)
     target_compile_definitions(relayx_core PUBLIC HAVE_LIBSODIUM=1)
@@ -119,11 +129,64 @@ endif()
 add_executable(relayx_sim
     simulator/main.cpp
 )
-target_link_libraries(relayx_sim PRIVATE relayx_sim_lib)
+target_link_libraries(relayx_sim PRIVATE relayx_sim_lib relayx_gateway_lib)
 if(MSVC)
     target_compile_options(relayx_sim PRIVATE /W4 /WX /utf-8)
 else()
     target_compile_options(relayx_sim PRIVATE -Wall -Wextra -Werror -Wpedantic)
+endif()
+
+# ── Phase 6: Gateway + Backend ───────────────────────────────────────────────
+
+# Gateway library: IGatewayBackend interface + GatewaySync orchestrator
+add_library(relayx_gateway_lib STATIC
+    gateway/GatewaySync.cpp
+)
+target_include_directories(relayx_gateway_lib
+    PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/gateway
+            ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/gateway
+)
+target_link_libraries(relayx_gateway_lib PUBLIC relayx_core)
+if(MSVC)
+    target_compile_options(relayx_gateway_lib PRIVATE /W4 /WX /utf-8)
+else()
+    target_compile_options(relayx_gateway_lib PRIVATE -Wall -Wextra -Werror -Wpedantic)
+endif()
+
+# Backend server library: PacketServer + HTTP gateway client
+add_library(relayx_backend_lib STATIC
+    backend/PacketServer.cpp
+    gateway/GatewayClient.cpp
+)
+target_include_directories(relayx_backend_lib
+    PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/backend
+            ${CMAKE_CURRENT_SOURCE_DIR}/gateway
+            ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend
+            ${CMAKE_CURRENT_SOURCE_DIR}/gateway
+)
+target_link_libraries(relayx_backend_lib PUBLIC relayx_core httplib::httplib)
+# On Windows, httplib needs Winsock.
+if(WIN32)
+    target_link_libraries(relayx_backend_lib PUBLIC ws2_32)
+endif()
+if(MSVC)
+    # httplib is a third-party header — suppress warnings from its includes.
+    target_compile_options(relayx_backend_lib PRIVATE /W3 /utf-8)
+else()
+    target_compile_options(relayx_backend_lib PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# Backend server executable
+add_executable(relayx_backend
+    backend/main.cpp
+)
+target_link_libraries(relayx_backend PRIVATE relayx_backend_lib relayx_gateway_lib)
+if(MSVC)
+    target_compile_options(relayx_backend PRIVATE /W4 /WX /utf-8)
+else()
+    target_compile_options(relayx_backend PRIVATE -Wall -Wextra -Werror -Wpedantic)
 endif()
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -152,11 +215,13 @@ add_executable(relayx_tests
     tests/unit/test_sim_transport.cpp
     tests/unit/test_sim_node_topology.cpp
     tests/unit/test_routing.cpp
+    tests/unit/test_gateway.cpp
 )
-target_link_libraries(relayx_tests PRIVATE relayx_core relayx_sim_lib gtest_main)
+target_link_libraries(relayx_tests PRIVATE relayx_core relayx_sim_lib relayx_gateway_lib gtest_main)
 target_include_directories(relayx_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/simulator
     ${CMAKE_CURRENT_SOURCE_DIR}/simulator/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/gateway
 )
 if(MSVC)
     target_compile_options(relayx_tests PRIVATE /W4 /WX /utf-8)

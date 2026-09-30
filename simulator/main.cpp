@@ -16,6 +16,8 @@
 #include "SimNode.hpp"
 #include "SimTopology.hpp"
 #include "SimTransport.hpp"
+#include "../gateway/IGatewayBackend.hpp"
+#include "../gateway/GatewaySync.hpp"
 #include "relayx/crypto/CryptoEngine.hpp"
 #include "relayx/crypto/DeviceIdentity.hpp"
 #include "relayx/packet/Message.hpp"
@@ -289,10 +291,48 @@ int main() {
         std::cout << "  Link A—B reconnected\n";
     }
 
+    // ── Step 7: Phase 6 — Gateway syncs packet to backend ─────────────────────
+    // Use an in-process mock backend for the deterministic simulator demo.
+    // (The relayx_backend server executable demonstrates real HTTP.)
+    std::cout << "\nStep 7: Phase 6 — Gateway synchronizes packet to backend\n";
+    {
+        // Minimal in-process mock that records submissions and returns OK.
+        class DemoBackend final : public relayx::gateway::IGatewayBackend {
+        public:
+            std::string last_id;
+            relayx::gateway::SubmitResult submit(
+                    const relayx::gateway::SubmitRequest& req) override {
+                last_id = req.message_id;
+                std::cout << "  [backend] accepted packet " << req.message_id << "\n";
+                return relayx::gateway::SubmitResult::OK;
+            }
+            const char* name() const noexcept override { return "DemoBackend"; }
+        } demo_backend;
+
+        uint64_t gw_now = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::seconds>(
+                std::chrono::system_clock::now().time_since_epoch()).count());
+
+        relayx::gateway::GatewaySync gw_sync(gateway->packet_store(), demo_backend);
+        auto stats = gw_sync.sync_once(gw_now);
+
+        if (stats.acked != 1)
+            fail("Gateway sync: expected 1 acked, got " + std::to_string(stats.acked));
+        std::cout << "  Gateway synced " << stats.acked << " packet(s) to backend\n";
+
+        // Verify packet is now DELIVERED.
+        auto delivered = gateway->packet_store().get_by_state(
+            relayx::DeliveryState::DELIVERED);
+        if (!delivered.is_ok() || delivered.value().empty())
+            fail("Gateway packet must be DELIVERED after sync ack");
+        std::cout << "  Gateway packet state: DELIVERED\n";
+    }
+
     // ── Summary ───────────────────────────────────────────────────────────────
     std::cout << "\n====================================\n";
-    std::cout << "RelayX Phase 4 Simulator: ALL STEPS PASSED\n";
+    std::cout << "RelayX Phase 4+5+6 Simulator: ALL STEPS PASSED\n";
     std::cout << "Packet travelled: NodeA → NodeB → NodeC → Gateway (3 hops)\n";
+    std::cout << "Gateway sync: 1 packet acknowledged by backend\n";
 
     // Cleanup temp databases.
     std::error_code ec;
