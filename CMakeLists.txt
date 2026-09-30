@@ -78,7 +78,7 @@ else()
     target_link_libraries(relayx_core PUBLIC sqlite3)
 endif()
 
-# Minimal Phase 2 node executable
+# Minimal Phase 1-3 node smoke-test executable
 add_executable(relayx_node
     src/main.cpp
 )
@@ -88,6 +88,44 @@ if(MSVC)
 else()
     target_compile_options(relayx_node PRIVATE -Wall -Wextra -Werror -Wpedantic)
 endif()
+
+# ── Phase 4: PC Mesh Simulator ────────────────────────────────────────────────
+
+# Static library containing shared simulator implementation (used by both
+# relayx_sim executable and the Phase 4 unit test suite).
+add_library(relayx_sim_lib STATIC
+    simulator/SimTransport.cpp
+    simulator/SimTopology.cpp
+    simulator/SimNode.cpp
+)
+
+target_include_directories(relayx_sim_lib
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/simulator
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/simulator/include
+)
+
+target_link_libraries(relayx_sim_lib PUBLIC relayx_core)
+
+if(MSVC)
+    target_compile_options(relayx_sim_lib PRIVATE /W4 /WX /utf-8)
+else()
+    target_compile_options(relayx_sim_lib PRIVATE -Wall -Wextra -Werror -Wpedantic)
+endif()
+
+# Simulator executable — deterministic multi-node demonstration.
+add_executable(relayx_sim
+    simulator/main.cpp
+)
+target_link_libraries(relayx_sim PRIVATE relayx_sim_lib)
+if(MSVC)
+    target_compile_options(relayx_sim PRIVATE /W4 /WX /utf-8)
+else()
+    target_compile_options(relayx_sim PRIVATE -Wall -Wextra -Werror -Wpedantic)
+endif()
+
+# ─────────────────────────────────────────────────────────────────────────────
 
 # Automated Unit Test Suite
 include(CTest)
@@ -110,8 +148,14 @@ add_executable(relayx_tests
     tests/unit/test_crypto.cpp
     tests/unit/test_security_negative.cpp
     tests/unit/test_storage.cpp
+    tests/unit/test_sim_transport.cpp
+    tests/unit/test_sim_node_topology.cpp
 )
-target_link_libraries(relayx_tests PRIVATE relayx_core gtest_main)
+target_link_libraries(relayx_tests PRIVATE relayx_core relayx_sim_lib gtest_main)
+target_include_directories(relayx_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/simulator
+    ${CMAKE_CURRENT_SOURCE_DIR}/simulator/include
+)
 if(MSVC)
     target_compile_options(relayx_tests PRIVATE /W4 /WX /utf-8)
 else()
