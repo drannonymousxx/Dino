@@ -2,11 +2,15 @@
 // See PacketServer.hpp for the API contract and safety notes.
 
 #include "PacketServer.hpp"
+#include "DashboardHtml.hpp"
 
 // httplib is a FetchContent header-only dependency.
 #include "httplib.h"
 
 #include "relayx/common/Constants.hpp"
+#include "relayx/common/Types.hpp"
+#include "relayx/packet/Packet.hpp"
+#include "relayx/protocol/Serializer.hpp"
 
 #include "sqlite3.h"
 
@@ -128,9 +132,26 @@ PacketServer::PacketServer(const std::string& db_path)
             handle_ingest(req, res);
         });
 
+    svr_->Get("/api/v1/packets",
+        [this](const httplib::Request& req, httplib::Response& res) {
+            handle_list(req, res);
+        });
+
     svr_->Get("/health",
         [this](const httplib::Request& req, httplib::Response& res) {
             handle_health(req, res);
+        });
+
+    svr_->Get("/dashboard",
+        [this](const httplib::Request& req, httplib::Response& res) {
+            handle_dashboard(req, res);
+        });
+
+    // Redirect bare root to dashboard.
+    svr_->Get("/",
+        [](const httplib::Request& /*req*/, httplib::Response& res) {
+            res.status = 302;
+            res.set_header("Location", "/dashboard");
         });
 }
 
@@ -272,6 +293,104 @@ void PacketServer::handle_ingest(const httplib::Request& req,
 
     res.status = 201;
     res.set_content("{\"status\":\"accepted\"}", "application/json");
+}
+
+// ── Phase 7: JSON string escaping ─────────────────────────────────────────────
+
+static std::string json_escape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size() + 8);
+    for (unsigned char c : s) {
+        switch (c) {
+            case '"':  out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\n': out += "\\n";  break;
+            case '\r': out += "\\r";  break;
+            case '\t': out += "\\t";  break;
+            default:
+                if (c < 0x20) {
+                    char buf[8];
+                    std::snprintf(buf, sizeof(buf), "\\u%04x", c);
+                    out += buf;
+                } else {
+                    out += static_cast<char>(c);
+                }
+        }
+    }
+    return out;
+}
+
+// ── Phase 7: GET /api/v1/packets ──────────────────────────────────────────────
+
+void PacketServer::handle_list(const httplib::Request& /*req*/,
+                               httplib::Response& res) {
+    if (!db_) { res.status = 500; return; }
+
+    sqlite3_stmt* stmt = nullptr;
+    int rc = sqlite3_prepare_v2(db_,
+        "SELECT message_id, blob, received_at FROM backend_packets "
+        "ORDER BY received_at DESC LIMIT 500;",
+        -1, &stmt, nullptr);
+    if (rc != SQLITE_OK) {
+        log_sqlite_err("list-prepare", db_);
+        res.status = 500;
+        return;
+    }
+
+    std::string body = "{\"packets\":[";
+    bool first = true;
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        const char* mid = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+        const void* blob_data = sqlite3_column_blob(stmt, 1);
+        int         blob_len  = sqlite3_column_bytes(stmt, 1);
+        int64_t     recv_at   = sqlite3_column_int64(stmt, 2);
+
+        if (!mid || !blob_data || blob_len <= 0) continue;
+
+        const auto* raw = reinterpret_cast<const uint8_t*>(blob_data);
+        auto pkt_res = Serializer::deserialize(raw, static_cast<std::size_t>(blob_len));
+
+        if (!first) body += ',';
+        first = false;
+        body += '{';
+        body += "\"message_id\":\"" + json_escape(std::string(mid)) + "\"";
+        body += ",\"received_at\":"  + std::to_string(recv_at);
+        body += ",\"blob_bytes\":"   + std::to_string(blob_len);
+
+        if (pkt_res.is_ok()) {
+            const Packet& pkt = pkt_res.value();
+            // Protocol metadata only — payload is encrypted ciphertext, never emitted.
+            body += ",\"protocol_version\":" + std::to_string(pkt.protocol_version().value());
+            body += ",\"packet_type\":\""  + json_escape(to_string(pkt.packet_type())) + "\"";
+            body += ",\"priority\":\""     + json_escape(to_string(pkt.priority()))    + "\"";
+            body += ",\"ttl\":"            + std::to_string(pkt.ttl());
+            body += ",\"hop_count\":"      + std::to_string(pkt.hop_count());
+            body += ",\"created_at\":"     + std::to_string(pkt.created_at());
+            body += ",\"expires_at\":"     + std::to_string(pkt.expires_at());
+            body += ",\"origin_device_id\":\"" + json_escape(pkt.origin_device_id().to_string()) + "\"";
+            body += ",\"payload_bytes\":"  + std::to_string(pkt.payload().size());
+        }
+
+        body += '}';
+    }
+    sqlite3_finalize(stmt);
+
+    body += "],\"count\":";
+    body += std::to_string(stored_count());
+    body += '}';
+
+    res.set_header("Access-Control-Allow-Origin", "*");
+    res.set_content(body, "application/json");
+    res.status = 200;
+}
+
+// ── Phase 7: GET /dashboard ────────────────────────────────────────────────────
+
+void PacketServer::handle_dashboard(const httplib::Request& /*req*/,
+                                    httplib::Response& res) {
+    res.set_content(DASHBOARD_HTML, "text/html; charset=utf-8");
+    res.status = 200;
 }
 
 } // namespace backend

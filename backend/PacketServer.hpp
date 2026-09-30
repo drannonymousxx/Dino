@@ -1,11 +1,13 @@
 #ifndef RELAYX_BACKEND_PACKET_SERVER_HPP
 #define RELAYX_BACKEND_PACKET_SERVER_HPP
 
-// PacketServer.hpp — Phase 6 HTTP backend server.
+// PacketServer.hpp — Phase 6/7 HTTP backend server.
 //
 // Exposes:
 //   POST /api/v1/packets  — ingest a packet blob submitted by a gateway node.
+//   GET  /api/v1/packets  — list stored packets with safe metadata (Phase 7).
 //   GET  /health          — liveness check, returns 200 OK with {"status":"ok"}.
+//   GET  /dashboard       — self-contained HTML monitoring dashboard (Phase 7).
 //
 // Request body for POST /api/v1/packets (JSON):
 //   {
@@ -78,6 +80,8 @@ private:
     // Handler implementations.
     void handle_ingest(const httplib::Request& req, httplib::Response& res);
     void handle_health(const httplib::Request& req, httplib::Response& res);
+    void handle_list(const httplib::Request& req, httplib::Response& res);    // Phase 7
+    void handle_dashboard(const httplib::Request& req, httplib::Response& res); // Phase 7
 
     struct sqlite3* db_ = nullptr;
     std::unique_ptr<httplib::Server> svr_;
