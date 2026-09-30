@@ -35,6 +35,7 @@ add_library(relayx_jni SHARED
     ${RELAYX_ROOT_DIR}/src/crypto/TrustPolicy.cpp
     ${RELAYX_ROOT_DIR}/src/storage/SqliteDb.cpp
     ${RELAYX_ROOT_DIR}/src/storage/SqliteStore.cpp
+    ${RELAYX_ROOT_DIR}/src/transport/BleTransport.cpp
     ${RELAYX_ROOT_DIR}/gateway/GatewaySync.cpp
     ${RELAYX_ROOT_DIR}/gateway/GatewayClient.cpp
     ${RELAYX_ROOT_DIR}/third_party/sqlite/sqlite3.c

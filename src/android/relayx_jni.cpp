@@ -1,4 +1,4 @@
-// relayx_jni.cpp — Phase 8 JNI native implementation bridging Java/Kotlin to C++ core.
+// relayx_jni.cpp — Phase 8/9 JNI native implementation bridging Java/Kotlin to C++ core & BleTransport.
 
 #include <jni.h>
 
@@ -13,7 +13,6 @@ using namespace relayx;
 
 namespace {
 
-// RAII helper for JNI string conversions
 class JniString {
 public:
     JniString(JNIEnv* env, jstring str) : env_(env), str_(str) {
@@ -162,6 +161,67 @@ Java_org_relayx_core_RelayXCore_nativeSyncGatewayOnce(
     } catch (...) {
         return -1;
     }
+}
+
+// ── Phase 9: Real Device Networking JNI Extensions ─────────────────────────
+
+JNIEXPORT void JNICALL
+Java_org_relayx_core_RelayXCore_nativeRegisterPeer(
+    JNIEnv* env, jclass /*clazz*/,
+    jlong handle, jstring jPeerId
+) {
+    AndroidNodeBridge* bridge = get_bridge_ptr(handle);
+    if (!bridge) return;
+    std::string peer_id = JniString(env, jPeerId).to_std_string();
+    bridge->register_peer(peer_id, true);
+}
+
+JNIEXPORT void JNICALL
+Java_org_relayx_core_RelayXCore_nativeUnregisterPeer(
+    JNIEnv* env, jclass /*clazz*/,
+    jlong handle, jstring jPeerId
+) {
+    AndroidNodeBridge* bridge = get_bridge_ptr(handle);
+    if (!bridge) return;
+    std::string peer_id = JniString(env, jPeerId).to_std_string();
+    bridge->unregister_peer(peer_id);
+}
+
+JNIEXPORT jint JNICALL
+Java_org_relayx_core_RelayXCore_nativeReceivePeerBytes(
+    JNIEnv* env, jclass /*clazz*/,
+    jlong handle, jstring jPeerId, jbyteArray jChunk
+) {
+    AndroidNodeBridge* bridge = get_bridge_ptr(handle);
+    if (!bridge || jChunk == nullptr) return -1;
+
+    std::string peer_id = JniString(env, jPeerId).to_std_string();
+    jsize len = env->GetArrayLength(jChunk);
+    if (len <= 0) return 0;
+
+    std::vector<uint8_t> chunk(len);
+    env->GetByteArrayRegion(jChunk, 0, len, reinterpret_cast<jbyte*>(chunk.data()));
+
+    auto res = bridge->receive_peer_bytes(peer_id, chunk);
+    return res.is_ok() ? 0 : -1;
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_org_relayx_core_RelayXCore_nativeGetPendingOutboundBytes(
+    JNIEnv* env, jclass /*clazz*/,
+    jlong handle, jstring jPeerId, jint maxBytes
+) {
+    AndroidNodeBridge* bridge = get_bridge_ptr(handle);
+    if (!bridge) return env->NewByteArray(0);
+
+    std::string peer_id = JniString(env, jPeerId).to_std_string();
+    auto bytes = bridge->get_pending_outbound(peer_id, static_cast<std::size_t>(maxBytes));
+
+    jbyteArray jResult = env->NewByteArray(static_cast<jsize>(bytes.size()));
+    if (bytes.size() > 0) {
+        env->SetByteArrayRegion(jResult, 0, static_cast<jsize>(bytes.size()), reinterpret_cast<const jbyte*>(bytes.data()));
+    }
+    return jResult;
 }
 
 } // extern "C"

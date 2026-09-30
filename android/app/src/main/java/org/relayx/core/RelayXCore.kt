@@ -7,12 +7,14 @@ import java.io.Closeable
  */
 class RelayXCore private constructor(private var handle: Long) : Closeable {
 
+    fun getHandle(): Long = handle
+
     companion object {
         init {
             try {
                 System.loadLibrary("relayx_jni")
             } catch (e: UnsatisfiedLinkError) {
-                // Ignore if library loaded manually or running in mock mode
+                // Ignore if library loaded manually or running in desktop mock mode
             }
         }
 
@@ -50,6 +52,18 @@ class RelayXCore private constructor(private var handle: Long) : Closeable {
 
         @JvmStatic
         external fun nativeSyncGatewayOnce(handle: Long, backendUrl: String): Int
+
+        @JvmStatic
+        external fun nativeRegisterPeer(handle: Long, peerId: String)
+
+        @JvmStatic
+        external fun nativeUnregisterPeer(handle: Long, peerId: String)
+
+        @JvmStatic
+        external fun nativeReceivePeerBytes(handle: Long, peerId: String, chunk: ByteArray): Int
+
+        @JvmStatic
+        external fun nativeGetPendingOutboundBytes(handle: Long, peerId: String, maxBytes: Int): ByteArray
 
         fun getVersion(): String = nativeGetVersion()
 
@@ -96,6 +110,26 @@ class RelayXCore private constructor(private var handle: Long) : Closeable {
     fun syncGateway(backendUrl: String): Int {
         check(handle != 0L) { "RelayXCore node has been closed" }
         return nativeSyncGatewayOnce(handle, backendUrl)
+    }
+
+    fun registerPeer(peerId: String) {
+        check(handle != 0L) { "RelayXCore node has been closed" }
+        nativeRegisterPeer(handle, peerId)
+    }
+
+    fun unregisterPeer(peerId: String) {
+        check(handle != 0L) { "RelayXCore node has been closed" }
+        nativeUnregisterPeer(handle, peerId)
+    }
+
+    fun onPeerBytesReceived(peerId: String, chunk: ByteArray): Int {
+        check(handle != 0L) { "RelayXCore node has been closed" }
+        return nativeReceivePeerBytes(handle, peerId, chunk)
+    }
+
+    fun getPendingOutboundBytes(peerId: String, maxBytes: Int): ByteArray {
+        check(handle != 0L) { "RelayXCore node has been closed" }
+        return nativeGetPendingOutboundBytes(handle, peerId, maxBytes)
     }
 
     override fun close() {

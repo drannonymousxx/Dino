@@ -41,6 +41,7 @@ add_library(relayx_core STATIC
     src/crypto/TrustPolicy.cpp
     src/storage/SqliteDb.cpp
     src/storage/SqliteStore.cpp
+    src/transport/BleTransport.cpp
 )
 
 target_include_directories(relayx_core PUBLIC
@@ -248,6 +249,7 @@ add_executable(relayx_tests
     tests/unit/test_routing.cpp
     tests/unit/test_gateway.cpp
     tests/unit/test_android_bridge.cpp
+    tests/unit/test_ble_transport.cpp
 )
 target_link_libraries(relayx_tests PRIVATE relayx_core relayx_sim_lib relayx_gateway_lib relayx_android_lib gtest_main)
 target_include_directories(relayx_tests PRIVATE

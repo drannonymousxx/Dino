@@ -1,4 +1,4 @@
-// AndroidNodeBridge.cpp — Phase 8 platform bridge implementation.
+// AndroidNodeBridge.cpp — Phase 8/9 platform bridge implementation.
 
 #include "AndroidNodeBridge.hpp"
 
@@ -7,6 +7,7 @@
 #include "relayx/common/MessageId.hpp"
 #include "relayx/crypto/CryptoEngine.hpp"
 #include "relayx/packet/Packet.hpp"
+#include "relayx/protocol/PacketValidator.hpp"
 #include "relayx/protocol/Serializer.hpp"
 
 #include "../../gateway/GatewaySync.hpp"
@@ -112,7 +113,46 @@ AndroidNodeBridge::AndroidNodeBridge(
     bool is_gateway
 ) : identity_(std::move(identity)),
     store_(std::move(store)),
-    is_gateway_(is_gateway) {}
+    is_gateway_(is_gateway) {
+    setup_inbound_pipeline();
+}
+
+static std::string compute_replay_id(const Packet& packet) {
+    if (packet.protocol_version().value() == 2) {
+        if (packet.nonce().size() != NONCE_SIZE) return {};
+        return "v2:" + hex_encode(packet.nonce().data(), packet.nonce().size());
+    }
+    return "v1:" + packet.origin_device_id().to_string() + ":" + std::to_string(packet.created_at()) + ":" + std::to_string(packet.expires_at());
+}
+
+void AndroidNodeBridge::setup_inbound_pipeline() {
+    transport_.set_receive_callback(
+        [this](const DeviceId& /*peer_id*/, const std::vector<uint8_t>& bytes) {
+            uint64_t NOW = now_epoch();
+
+            auto deser = Serializer::deserialize(bytes.data(), bytes.size());
+            if (deser.is_err()) return;
+            const Packet& pkt = deser.value();
+
+            if (PacketValidator::validate(pkt).is_err()) return;
+
+            std::string replay_id = compute_replay_id(pkt);
+            if (replay_id.empty()) return;
+
+            if (replay_filter_.is_duplicate_or_invalid(replay_id, pkt.created_at(), pkt.expires_at(), NOW)) return;
+
+            if (!trust_policy_.is_trusted(pkt.origin_device_id(), pkt.public_key())) return;
+
+            if (CryptoEngine::verify_signature(pkt, pkt.public_key()).is_err()) return;
+
+            std::string msg_id = MessageId::generate().to_string();
+            if (store_.insert(msg_id, pkt, bytes, NOW).is_ok()) {
+                replay_filter_.mark_seen(replay_id, pkt.expires_at());
+                store_.mark_seen(replay_id, pkt.expires_at());
+            }
+        }
+    );
+}
 
 Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode> AndroidNodeBridge::create(
     const std::string& db_path,
@@ -270,6 +310,23 @@ Result<std::size_t, PacketErrorCode> AndroidNodeBridge::sync_gateway(const std::
 
     auto stats = sync_orchestrator.sync_once(now_epoch());
     return Result<std::size_t, PacketErrorCode>(static_cast<std::size_t>(stats.submitted));
+}
+
+void AndroidNodeBridge::register_peer(const std::string& peer_id_str, bool connected) {
+    transport_.register_peer(DeviceId(peer_id_str), connected);
+}
+
+void AndroidNodeBridge::unregister_peer(const std::string& peer_id_str) {
+    transport_.unregister_peer(DeviceId(peer_id_str));
+}
+
+Result<void, TransportErrorCode>
+AndroidNodeBridge::receive_peer_bytes(const std::string& peer_id_str, const std::vector<uint8_t>& chunk) {
+    return transport_.receive_chunk(DeviceId(peer_id_str), chunk);
+}
+
+std::vector<uint8_t> AndroidNodeBridge::get_pending_outbound(const std::string& peer_id_str, std::size_t max_bytes) {
+    return transport_.get_pending_outbound(DeviceId(peer_id_str), max_bytes);
 }
 
 } // namespace android
