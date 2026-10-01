@@ -263,5 +263,27 @@ TEST_F(StorageTest, OversizedBlobRejected) {
     EXPECT_EQ(res.error(), StoreErrorCode::BlobTooLarge);
 }
 
+TEST_F(StorageTest, STRESS001_SqliteStoreBulkOperationsAndPurge) {
+    auto store_res = SqliteStore::open(TEST_DB_PATH);
+    ASSERT_TRUE(store_res.is_ok());
+    auto& store = store_res.value();
+
+    Packet pkt = create_sample_packet();
+    std::vector<uint8_t> blob = {0x01, 0x02, 0x03, 0x04};
+
+    for (int i = 0; i < 50; ++i) {
+        std::string msg_id = MessageId::generate().value();
+        auto res = store.insert(msg_id, pkt, blob, 1000 + i);
+        ASSERT_TRUE(res.is_ok());
+    }
+
+    auto count_res = store.count();
+    ASSERT_TRUE(count_res.is_ok());
+    EXPECT_EQ(count_res.value(), 50);
+
+    auto purge_res = store.purge_expired(10000);
+    ASSERT_TRUE(purge_res.is_ok());
+}
+
 } // namespace
 } // namespace relayx

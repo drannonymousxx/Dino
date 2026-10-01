@@ -22,6 +22,8 @@ if(MSVC)
     target_compile_options(sqlite3 PRIVATE /W3)
 endif()
 
+option(RELAYX_ALLOW_STUB_CRYPTO "Allow building without libsodium (insecure, test-only)" OFF)
+
 # Reusable core library target
 add_library(relayx_core STATIC
     src/common/Types.cpp
@@ -41,7 +43,6 @@ add_library(relayx_core STATIC
     src/crypto/TrustPolicy.cpp
     src/storage/SqliteDb.cpp
     src/storage/SqliteStore.cpp
-    src/transport/BleTransport.cpp
 )
 
 target_include_directories(relayx_core PUBLIC
@@ -86,6 +87,9 @@ elseif(TARGET libsodium)
     target_link_libraries(relayx_core PUBLIC libsodium sqlite3)
     target_compile_definitions(relayx_core PUBLIC HAVE_LIBSODIUM=1)
 else()
+    if(NOT RELAYX_ALLOW_STUB_CRYPTO)
+        message(FATAL_ERROR "libsodium not found. Set RELAYX_ALLOW_STUB_CRYPTO=ON only for testing.")
+    endif()
     target_link_libraries(relayx_core PUBLIC sqlite3)
 endif()
 
@@ -194,6 +198,7 @@ endif()
 
 add_library(relayx_android_lib STATIC
     src/android/AndroidNodeBridge.cpp
+    src/transport/BleTransport.cpp
 )
 target_include_directories(relayx_android_lib
     PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/src/android

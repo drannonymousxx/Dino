@@ -36,6 +36,20 @@ static std::string hex_encode(const uint8_t* data, std::size_t len) {
     return oss.str();
 }
 
+static std::vector<uint8_t> hex_decode(const std::string& hex) {
+    if (hex.length() % 2 != 0) return {};
+    std::vector<uint8_t> bytes;
+    bytes.reserve(hex.length() / 2);
+    for (std::size_t i = 0; i < hex.length(); i += 2) {
+        std::string byteString = hex.substr(i, 2);
+        char* endPtr = nullptr;
+        unsigned long byteVal = std::strtoul(byteString.c_str(), &endPtr, 16);
+        if (*endPtr != '\0') return {};
+        bytes.push_back(static_cast<uint8_t>(byteVal));
+    }
+    return bytes;
+}
+
 static std::string json_escape(const std::string& s) {
     std::string out;
     out.reserve(s.size() + 8);
@@ -171,17 +185,35 @@ Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode> AndroidNodeBridge::cr
             store_res.error(), store_res.error_message());
     }
 
-    auto gen_res = DeviceIdentity::generate();
-    if (gen_res.is_err()) {
+    DeviceIdentity identity;
+    if (hex_pub_key.empty() && hex_priv_key.empty()) {
+        auto gen_res = DeviceIdentity::generate();
+        if (gen_res.is_err()) {
+            return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
+                StoreErrorCode::DatabaseError, "Failed to generate identity");
+        }
+        identity = std::move(gen_res.value());
+    } else if (!hex_pub_key.empty() && !hex_priv_key.empty()) {
+        auto pub_bytes = hex_decode(hex_pub_key);
+        auto priv_bytes = hex_decode(hex_priv_key);
+        if (pub_bytes.size() != PublicKey::KEY_SIZE || priv_bytes.size() != PrivateKey::KEY_SIZE) {
+            return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
+                StoreErrorCode::InvalidInput, "Invalid key hex length or format");
+        }
+        PublicKey pub_key(std::move(pub_bytes));
+        PrivateKey priv_key(std::move(priv_bytes));
+        if (!pub_key.is_valid() || !priv_key.is_valid()) {
+            return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
+                StoreErrorCode::InvalidInput, "Constructed key material invalid");
+        }
+        identity = DeviceIdentity(std::move(pub_key), std::move(priv_key));
+    } else {
         return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
-            StoreErrorCode::DatabaseError, "Failed to generate identity");
+            StoreErrorCode::InvalidInput, "Both public and private key hex must be provided together");
     }
 
-    (void)hex_pub_key;
-    (void)hex_priv_key;
-
     auto ptr = std::unique_ptr<AndroidNodeBridge>(
-        new AndroidNodeBridge(std::move(gen_res.value()), std::move(store_res.value()), is_gateway)
+        new AndroidNodeBridge(std::move(identity), std::move(store_res.value()), is_gateway)
     );
     return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(std::move(ptr));
 }

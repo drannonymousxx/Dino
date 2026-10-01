@@ -1,6 +1,16 @@
 package org.relayx.core
 
 import java.io.Closeable
+import org.json.JSONObject
+
+/**
+ * Data class representing a parsed device identity.
+ */
+data class DeviceIdentityData(
+    val deviceId: String,
+    val pubKeyHex: String,
+    val privKeyHex: String
+)
 
 /**
  * RelayXCore — Kotlin wrapper around the native C++20 RelayX core engine via JNI.
@@ -10,13 +20,20 @@ class RelayXCore private constructor(private var handle: Long) : Closeable {
     fun getHandle(): Long = handle
 
     companion object {
+        private var isLibraryLoaded = false
+
         init {
             try {
                 System.loadLibrary("relayx_jni")
+                isLibraryLoaded = true
             } catch (e: UnsatisfiedLinkError) {
-                // Ignore if library loaded manually or running in desktop mock mode
+                isLibraryLoaded = false
+            } catch (e: Exception) {
+                isLibraryLoaded = false
             }
         }
+
+        fun isNativeAvailable(): Boolean = isLibraryLoaded
 
         @JvmStatic
         external fun nativeGetVersion(): String
@@ -65,9 +82,36 @@ class RelayXCore private constructor(private var handle: Long) : Closeable {
         @JvmStatic
         external fun nativeGetPendingOutboundBytes(handle: Long, peerId: String, maxBytes: Int): ByteArray
 
-        fun getVersion(): String = nativeGetVersion()
+        fun getVersion(): String {
+            check(isLibraryLoaded) { "Native library relayx_jni not available" }
+            return nativeGetVersion()
+        }
 
-        fun generateIdentity(): String = nativeGenerateDeviceIdentity()
+        fun generateIdentity(): String {
+            check(isLibraryLoaded) { "Native library relayx_jni not available" }
+            return nativeGenerateDeviceIdentity()
+        }
+
+        fun parseIdentityJson(jsonStr: String): DeviceIdentityData? {
+            return try {
+                val json = JSONObject(jsonStr)
+                val devId = json.optString("device_id", "")
+                val pubHex = json.optString("public_key_hex", "")
+                val privHex = json.optString("private_key_hex", "")
+                if (devId.isNotEmpty() && isValidHex(pubHex, 64) && isValidHex(privHex, 128)) {
+                    DeviceIdentityData(devId, pubHex, privHex)
+                } else {
+                    null
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
+
+        fun isValidHex(hex: String, expectedLen: Int): Boolean {
+            if (hex.length != expectedLen) return false
+            return hex.all { c -> c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F' }
+        }
 
         fun openNode(
             dbPath: String,
@@ -75,6 +119,13 @@ class RelayXCore private constructor(private var handle: Long) : Closeable {
             privKeyHex: String = "",
             isGateway: Boolean = false
         ): RelayXCore {
+            check(isLibraryLoaded) { "Native library relayx_jni not available" }
+
+            if (pubKeyHex.isNotEmpty() || privKeyHex.isNotEmpty()) {
+                require(isValidHex(pubKeyHex, 64)) { "Invalid public key hex format or length" }
+                require(isValidHex(privKeyHex, 128)) { "Invalid private key hex format or length" }
+            }
+
             val handle = nativeCreateNode(dbPath, pubKeyHex, privKeyHex, isGateway)
             if (handle == 0L) {
                 throw IllegalStateException("Failed to initialize native RelayX node at path: $dbPath")
@@ -84,7 +135,7 @@ class RelayXCore private constructor(private var handle: Long) : Closeable {
     }
 
     fun createAndSignPacket(
-        typeCode: Int = 1, // MESSAGE
+        typeCode: Int = 1,     // MESSAGE
         priorityCode: Int = 3, // CRITICAL
         ttl: Int = 3,
         payload: ByteArray

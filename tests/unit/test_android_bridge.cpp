@@ -4,10 +4,13 @@
 #include <gtest/gtest.h>
 
 #include "AndroidNodeBridge.hpp"
+#include "relayx/crypto/DeviceIdentity.hpp"
 
 #include <chrono>
 #include <filesystem>
+#include <iomanip>
 #include <memory>
+#include <sstream>
 #include <string>
 
 namespace relayx {
@@ -54,6 +57,45 @@ TEST(AndroidBridgeTest, NodeCreateAndProperties) {
 TEST(AndroidBridgeTest, NodeCreateEmptyPathFails) {
     auto res = AndroidNodeBridge::create("", "", "", false);
     EXPECT_TRUE(res.is_err());
+}
+
+TEST(AndroidBridgeTest, NodeCreateWithHexKeys) {
+    auto gen = DeviceIdentity::generate();
+    ASSERT_TRUE(gen.is_ok());
+    std::string pub_hex = gen.value().public_key().to_hex();
+    const auto& priv_bytes = gen.value().private_key().value().bytes();
+    std::ostringstream oss;
+    for (uint8_t b : priv_bytes) {
+        oss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(b);
+    }
+    std::string priv_hex = oss.str();
+
+    std::string db_path = make_db_path("hex_keys");
+    auto res = AndroidNodeBridge::create(db_path, pub_hex, priv_hex, false);
+    ASSERT_TRUE(res.is_ok());
+    auto node = std::move(res.value());
+
+    EXPECT_EQ(node->public_key_hex(), pub_hex);
+    EXPECT_EQ(node->device_id_string(), gen.value().device_id().to_string());
+}
+
+TEST(AndroidBridgeTest, NodeCreateWithInvalidHexKeysFails) {
+    std::string db_path = make_db_path("invalid_hex");
+
+    // Odd length hex
+    auto res1 = AndroidNodeBridge::create(db_path, "123", "456", false);
+    EXPECT_TRUE(res1.is_err());
+    EXPECT_EQ(res1.error(), StoreErrorCode::InvalidInput);
+
+    // Mismatched lengths (pub key 10 hex chars instead of 64)
+    auto res2 = AndroidNodeBridge::create(db_path, "0011223344", std::string(128, 'a'), false);
+    EXPECT_TRUE(res2.is_err());
+    EXPECT_EQ(res2.error(), StoreErrorCode::InvalidInput);
+
+    // Partial key provided (pub key only)
+    auto res3 = AndroidNodeBridge::create(db_path, std::string(64, 'a'), "", false);
+    EXPECT_TRUE(res3.is_err());
+    EXPECT_EQ(res3.error(), StoreErrorCode::InvalidInput);
 }
 
 TEST(AndroidBridgeTest, CreateAndSignPacketStoresInDb) {

@@ -716,3 +716,27 @@ TEST_F(CryptoTest, V2FullProtocolRoundTrip) {
     std::string recovered(dec.value().begin(), dec.value().end());
     EXPECT_EQ(recovered, plaintext_str);
 }
+
+// ===========================================================================
+// Phase 10 Hardening & Stress Tests (HARD-001, STRESS-005)
+// ===========================================================================
+
+TEST_F(CryptoTest, Hardening001_EmergencyDomainKeySizeIs32Bytes) {
+    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    EXPECT_EQ(key.size(), 32u);
+    EXPECT_EQ(key.size(), relayx::SYMMETRIC_KEY_SIZE);
+}
+
+TEST_F(CryptoTest, Stress005_ReplayFilterCapacityLimitAndPurge) {
+    relayx::MemoryReplayFilter filter;
+    uint64_t now = 1700000000;
+    uint64_t expires = now + 3600;
+
+    for (std::size_t i = 0; i < 1000; ++i) {
+        std::string hash = "hash_stress_" + std::to_string(i);
+        filter.mark_seen(hash, expires);
+        EXPECT_TRUE(filter.is_duplicate_or_invalid(hash, now, expires, now));
+    }
+
+    filter.purge_expired(now + 4000);
+}

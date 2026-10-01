@@ -25,20 +25,6 @@ std::vector<uint8_t> CryptoEngine::get_emergency_domain_key() {
       return key;
   }
 
-std::vector<uint8_t> CryptoEngine::generate_nonce() {
-    std::vector<uint8_t> nonce(NONCE_SIZE, 0);
-#ifdef HAVE_LIBSODIUM
-    randombytes_buf(nonce.data(), NONCE_SIZE);
-#else
-    // Fallback: deterministic counter (NOT suitable for production use)
-    static uint8_t counter = 1;
-    for (std::size_t i = 0; i < NONCE_SIZE; ++i) {
-        nonce[i] = counter++;
-    }
-#endif
-    return nonce;
-}
-
 // ---------------------------------------------------------------------------
 // Canonical signed-byte construction for Ed25519
 // Field order is deterministic and documented:
@@ -135,6 +121,9 @@ Result<void> CryptoEngine::sign_packet(Packet& packet, const PrivateKey& private
             "Unexpected Ed25519 signature length");
     }
 #else
+#ifndef RELAYX_ALLOW_STUB_CRYPTO
+#error "Building without libsodium produces insecure binaries. Define RELAYX_ALLOW_STUB_CRYPTO to override."
+#endif
     // Development stub: fill with recognizable sentinel (not secure)
     std::fill(signature.begin(), signature.end(), 0xAA);
 #endif
@@ -166,6 +155,9 @@ Result<void> CryptoEngine::verify_signature(const Packet& packet, const PublicKe
             "Ed25519 signature verification failed");
     }
 #else
+#ifndef RELAYX_ALLOW_STUB_CRYPTO
+#error "Building without libsodium produces insecure binaries. Define RELAYX_ALLOW_STUB_CRYPTO to override."
+#endif
     // Development stub check
     if (signature[0] != 0xAA) {
         return Result<void>(PacketErrorCode::InvalidSignature,
@@ -209,6 +201,9 @@ Result<std::vector<uint8_t>> CryptoEngine::encrypt_payload(
     }
     ciphertext.resize(static_cast<std::size_t>(clen));
 #else
+#ifndef RELAYX_ALLOW_STUB_CRYPTO
+#error "Building without libsodium produces insecure binaries. Define RELAYX_ALLOW_STUB_CRYPTO to override."
+#endif
     // Development stub: XOR with 0x42 + 16-byte sentinel tag
     for (std::size_t i = 0; i < plaintext.size(); ++i) {
         ciphertext[i] = plaintext[i] ^ 0x42;
@@ -253,6 +248,9 @@ Result<std::vector<uint8_t>> CryptoEngine::decrypt_payload(
     }
     plaintext.resize(static_cast<std::size_t>(mlen));
 #else
+#ifndef RELAYX_ALLOW_STUB_CRYPTO
+#error "Building without libsodium produces insecure binaries. Define RELAYX_ALLOW_STUB_CRYPTO to override."
+#endif
     // Development stub: reverse the XOR stub encryption
     for (std::size_t i = 0; i < plaintext.size(); ++i) {
         plaintext[i] = ciphertext[i] ^ 0x42;

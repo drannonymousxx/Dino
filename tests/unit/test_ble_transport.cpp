@@ -12,6 +12,8 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <atomic>
+#include <thread>
 
 namespace relayx {
 namespace transport {
@@ -152,6 +154,98 @@ TEST(BleTransportTest, AndroidNodeBridgeBlePipelineIntegration) {
     // Deliver chunk to receiver node
     auto recv_res = rx_node->receive_peer_bytes(peer_sender_id, chunk);
     EXPECT_TRUE(recv_res.is_ok());
+}
+
+TEST(BleTransportTest, NEG016_ReceiveChunkDisconnectedPeerReturnsLinkDisconnected) {
+    BleTransport transport;
+    DeviceId peer_a("dev_peer_a");
+    transport.register_peer(peer_a, false); // registered but disconnected
+
+    std::vector<uint8_t> chunk = {0, 0, 0, 5, 'a', 'b', 'c', 'd', 'e'};
+    auto res = transport.receive_chunk(peer_a, chunk);
+    EXPECT_TRUE(res.is_err());
+    EXPECT_EQ(res.error(), TransportErrorCode::LinkDisconnected);
+}
+
+TEST(BleTransportTest, NEG017_SendWithQueueFullReturnsQueueFull) {
+    BleTransport transport;
+    DeviceId peer_a("dev_peer_a");
+    transport.register_peer(peer_a, true);
+
+    std::vector<uint8_t> payload = {1, 2, 3, 4};
+    for (std::size_t i = 0; i < BleTransport::MAX_OUTBOUND_QUEUE; ++i) {
+        auto res = transport.send(peer_a, payload);
+        ASSERT_TRUE(res.is_ok());
+    }
+
+    // 65th send must fail with QueueFull
+    auto res = transport.send(peer_a, payload);
+    EXPECT_TRUE(res.is_err());
+    EXPECT_EQ(res.error(), TransportErrorCode::QueueFull);
+}
+
+TEST(BleTransportTest, STRESS003_Receive256BackToBackFrames) {
+    BleTransport transport;
+    DeviceId peer_a("dev_peer_a");
+    transport.register_peer(peer_a, true);
+
+    std::size_t count = 0;
+    transport.set_receive_callback([&](const DeviceId&, const std::vector<uint8_t>& bytes) {
+        EXPECT_EQ(bytes.size(), 8u);
+        count++;
+    });
+
+    std::vector<uint8_t> stream;
+    for (int i = 0; i < 256; ++i) {
+        stream.push_back(0);
+        stream.push_back(0);
+        stream.push_back(0);
+        stream.push_back(8);
+        for (int b = 0; b < 8; ++b) {
+            stream.push_back(static_cast<uint8_t>(i & 0xFF));
+        }
+    }
+
+    auto res = transport.receive_chunk(peer_a, stream);
+    EXPECT_TRUE(res.is_ok());
+    EXPECT_EQ(count, 256u);
+}
+
+TEST(BleTransportTest, STRESS004_ConcurrentSendAndReceiveThreadSafety) {
+    BleTransport transport;
+    DeviceId peer_a("dev_peer_a");
+    transport.register_peer(peer_a, true);
+
+    std::atomic<bool> running{true};
+    std::atomic<int> received_count{0};
+
+    transport.set_receive_callback([&](const DeviceId&, const std::vector<uint8_t>&) {
+        received_count++;
+    });
+
+    std::thread sender([&]() {
+        std::vector<uint8_t> payload = {'t', 'e', 's', 't'};
+        while (running) {
+            (void)transport.send(peer_a, payload);
+            (void)transport.get_pending_outbound(peer_a, 100);
+            std::this_thread::yield();
+        }
+    });
+
+    std::thread receiver([&]() {
+        std::vector<uint8_t> chunk = {0, 0, 0, 4, 'd', 'a', 't', 'a'};
+        while (running) {
+            (void)transport.receive_chunk(peer_a, chunk);
+            std::this_thread::yield();
+        }
+    });
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    running = false;
+    sender.join();
+    receiver.join();
+
+    EXPECT_GT(received_count.load(), 0);
 }
 
 } // namespace

@@ -6,12 +6,25 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(RELAYX_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../..")
 
+include(FetchContent)
+
+set(HTTPLIB_USE_OPENSSL_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_REQUIRE_OPENSSL OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+    httplib
+    GIT_REPOSITORY https://github.com/yhirose/cpp-httplib.git
+    GIT_TAG v0.18.5
+)
+FetchContent_MakeAvailable(httplib)
+
 # Include paths
 include_directories(
     ${RELAYX_ROOT_DIR}/include
     ${RELAYX_ROOT_DIR}/src
     ${RELAYX_ROOT_DIR}/gateway
     ${RELAYX_ROOT_DIR}/third_party/sqlite
+    ${httplib_SOURCE_DIR}
+    ${RELAYX_ROOT_DIR}/build/_deps/httplib-src
 )
 
 # Core & Platform sources
@@ -41,9 +54,27 @@ add_library(relayx_jni SHARED
     ${RELAYX_ROOT_DIR}/third_party/sqlite/sqlite3.c
 )
 
+# Cryptography Mode Safety Guard:
+# Debug builds permit RELAYX_ALLOW_STUB_CRYPTO for developer testing.
+# Release builds strictly forbid stub cryptography and require HAVE_LIBSODIUM.
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    if(NOT HAVE_LIBSODIUM)
+        message(FATAL_ERROR "Release build error: Stub cryptography (RELAYX_ALLOW_STUB_CRYPTO) is strictly forbidden in Release mode. Libsodium (HAVE_LIBSODIUM=1) is required.")
+    endif()
+else()
+    target_compile_definitions(relayx_jni PRIVATE RELAYX_ALLOW_STUB_CRYPTO=1)
+endif()
+
+target_compile_definitions(relayx_jni PRIVATE
+    SQLITE_THREADSAFE=1
+    SQLITE_DEFAULT_WAL_SYNCHRONOUS=1
+    SQLITE_OMIT_LOAD_EXTENSION=1
+)
+
 find_library(log-lib log)
-find_package(JNI REQUIRED)
+# JNI headers (<jni.h>) are provided natively by NDK sysroot
 
 target_link_libraries(relayx_jni
     ${log-lib}
+    httplib::httplib
 )

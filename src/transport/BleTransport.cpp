@@ -53,7 +53,7 @@ BleTransport::send(const DeviceId& peer_id, const std::vector<uint8_t>& bytes) {
     }
 
     // Check queue capacity (measured in framed items)
-    if (it->second.outbound_queue.size() > MAX_OUTBOUND_QUEUE * (MAX_PACKET_SIZE + 4)) {
+    if (it->second.frame_count >= MAX_OUTBOUND_QUEUE) {
         return Result<void, TransportErrorCode>(TransportErrorCode::QueueFull, "Outbound queue full");
     }
 
@@ -68,6 +68,7 @@ BleTransport::send(const DeviceId& peer_id, const std::vector<uint8_t>& bytes) {
     for (uint8_t b : bytes) {
         it->second.outbound_queue.push_back(b);
     }
+    it->second.frame_count++;
 
     return Result<void, TransportErrorCode>();
 }
@@ -76,6 +77,9 @@ std::vector<uint8_t> BleTransport::get_pending_outbound(const DeviceId& peer_id,
     std::lock_guard<std::mutex> lock(mutex_);
     auto it = peers_.find(peer_id.to_string());
     if (it == peers_.end() || it->second.outbound_queue.empty()) {
+        if (it != peers_.end()) {
+            it->second.frame_count = 0;
+        }
         return {};
     }
 
@@ -88,6 +92,10 @@ std::vector<uint8_t> BleTransport::get_pending_outbound(const DeviceId& peer_id,
         it->second.outbound_queue.pop_front();
     }
 
+    if (it->second.outbound_queue.empty()) {
+        it->second.frame_count = 0;
+    }
+
     return chunk;
 }
 
@@ -96,6 +104,7 @@ void BleTransport::clear_outbound(const DeviceId& peer_id) {
     auto it = peers_.find(peer_id.to_string());
     if (it != peers_.end()) {
         it->second.outbound_queue.clear();
+        it->second.frame_count = 0;
     }
 }
 

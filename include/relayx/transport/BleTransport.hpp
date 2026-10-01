@@ -52,6 +52,7 @@ public:
 private:
     struct PeerLink {
         bool connected = false;
+        std::size_t frame_count = 0;
         std::deque<uint8_t> outbound_queue;
         std::vector<uint8_t> inbound_buffer;
     };

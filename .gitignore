@@ -18,3 +18,7 @@ CMakeCache.txt
 android/.gradle/
 android/app/build/
 android/.cxx/
+android/app/.cxx/
+local.properties
+android/local.properties
+
