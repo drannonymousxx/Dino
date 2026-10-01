@@ -22,3 +22,6 @@ android/app/.cxx/
 local.properties
 android/local.properties
 
+
+# Local development tools
+/tools/
