@@ -4,12 +4,16 @@ import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.ServiceConnection
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
 import android.view.View
 import android.widget.*
@@ -17,6 +21,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import org.relayx.core.RelayXCore
+import org.relayx.service.RelayXBleService
 import org.relayx.transport.BlePeerManager
 import java.io.File
 import java.util.concurrent.Executors
@@ -24,7 +29,8 @@ import java.util.concurrent.Executors
 /**
  * MainActivity — Functional Android UI for RelayX Emergency Coordination Mesh.
  * Integrates directly with the native C++20 core engine via JNI, handles
- * runtime BLE permissions, and monitors Bluetooth adapter state transitions.
+ * runtime BLE permissions, starts the RelayXBleService foreground mesh service,
+ * and monitors Bluetooth adapter state transitions.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -48,6 +54,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnResetIdentity: Button
     private lateinit var etGatewayUrl: EditText
 
+    private var bleService: RelayXBleService? = null
+    private var isServiceBound = false
+
+    private val serviceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            val binder = service as? RelayXBleService.LocalBinder
+            bleService = binder?.getService()
+            isServiceBound = true
+            node?.let { activeNode ->
+                bleService?.initializeMesh(activeNode)
+            }
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            bleService = null
+            isServiceBound = false
+        }
+    }
+
     private var isReceiverRegistered = false
     private val bluetoothStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -61,6 +86,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
         updateBleStatusDisplay()
+        startMeshServiceIfReady()
     }
 
     companion object {
@@ -123,8 +149,27 @@ class MainActivity : AppCompatActivity() {
                 tvBleStatus.setTextColor(Color.parseColor("#D97706")) // Amber
                 return@runOnUiThreadSafe
             }
-            tvBleStatus.text = "BLE Mesh: Ready (Adapter Active & Authorized)"
+            val meshActive = bleService?.isMeshRunning() == true
+            val statusStr = if (meshActive) "Ready & Active" else "Ready"
+            tvBleStatus.text = "BLE Mesh: $statusStr (Adapter Active & Authorized)"
             tvBleStatus.setTextColor(Color.parseColor("#15803D")) // Green
+        }
+    }
+
+    private fun startMeshServiceIfReady() {
+        if (node == null) return
+        if (BlePeerManager.hasPermissions(this) && !isServiceBound) {
+            val intent = Intent(this, RelayXBleService::class.java).apply {
+                action = RelayXBleService.ACTION_START_MESH
+            }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(intent)
+                } else {
+                    startService(intent)
+                }
+                bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+            } catch (_: Exception) {}
         }
     }
 
@@ -338,6 +383,7 @@ class MainActivity : AppCompatActivity() {
                     btnSync.isEnabled = true
                     btnResetIdentity.visibility = View.GONE
                     renderPacketHistory(count, metadataJson)
+                    startMeshServiceIfReady()
                 }
             } catch (e: Exception) {
                 runOnUiThreadSafe {
@@ -458,6 +504,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (isServiceBound) {
+            try {
+                unbindService(serviceConnection)
+                isServiceBound = false
+            } catch (_: Exception) {}
+        }
         bgExecutor.shutdown()
         node?.close()
         node = null
