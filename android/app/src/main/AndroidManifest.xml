@@ -6,9 +6,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Foreground service permissions -->
+    <!-- FOREGROUND_SERVICE_CONNECTED_DEVICE is required for the BLE GATT mesh service. -->
+    <!-- FOREGROUND_SERVICE_LOCATION is intentionally absent: BLE scanning uses     -->
+    <!-- BLUETOOTH_SCAN with neverForLocation; no location data is accessed.         -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- BLE Permissions for Android 12+ (API 31+) -->
@@ -17,11 +19,13 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
 
-    <!-- Legacy BLE & Location Permissions for Android 11 and lower -->
+    <!-- Legacy BLE Permissions for Android 11 and lower (no location needed for BLE on API 31+) -->
     <uses-permission android:name="android.permission.BLUETOOTH"
                      android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
                      android:maxSdkVersion="30" />
+    <!-- ACCESS_FINE_LOCATION is required for BLE scanning on API <= 30 only.     -->
+    <!-- On API 31+, BLUETOOTH_SCAN with neverForLocation replaces this.          -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
                      android:maxSdkVersion="30" />
 
@@ -41,9 +45,12 @@
             </intent-filter>
         </activity>
 
+        <!-- foregroundServiceType="connectedDevice" is correct for BLE GATT mesh.  -->
+        <!-- "location" type was incorrectly set and caused a SecurityException on   -->
+        <!-- Android 14 / targetSdk 34 because no location permission is requested. -->
         <service
             android:name=".service.RelayXBleService"
-            android:foregroundServiceType="connectedDevice|location"
+            android:foregroundServiceType="connectedDevice"
             android:exported="false" />
 
     </application>

@@ -64,9 +64,18 @@ Result<DeviceIdentity> DeviceIdentity::generate() {
     return Result<DeviceIdentity>(
         DeviceIdentity(std::move(pub_key), std::move(priv_key)));
 #else
-    // Without libsodium, key generation is unavailable
-    return Result<DeviceIdentity>(PacketErrorCode::MalformedPacket,
-        "libsodium not available; cannot generate cryptographic key pair");
+#ifndef RELAYX_ALLOW_STUB_CRYPTO
+#error "Building without libsodium produces insecure binaries. Define RELAYX_ALLOW_STUB_CRYPTO to override."
+#endif
+    // Development stub key pair generation when building without libsodium
+    static uint8_t stub_counter = 0x10;
+    stub_counter++;
+    std::vector<uint8_t> pk(PublicKey::KEY_SIZE, stub_counter);
+    std::vector<uint8_t> sk(PrivateKey::KEY_SIZE, stub_counter + 1);
+    PublicKey pub_key(std::move(pk));
+    PrivateKey priv_key(std::move(sk));
+    return Result<DeviceIdentity>(
+        DeviceIdentity(std::move(pub_key), std::move(priv_key)));
 #endif
 }
 

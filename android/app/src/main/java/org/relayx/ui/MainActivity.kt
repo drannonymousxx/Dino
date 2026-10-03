@@ -389,6 +389,7 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThreadSafe {
                     tvStatus.text = "RelayX Status: Initialization Failed — ${e.message}"
                     tvStatus.setTextColor(Color.RED)
+                    tvIdentity.text = "Device ID: Initialization Failed"
                     btnSend.isEnabled = false
                     btnSync.isEnabled = false
                 }

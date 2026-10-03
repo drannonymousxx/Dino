@@ -3,6 +3,7 @@ package org.relayx.service
 import android.app.*
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
@@ -59,7 +60,7 @@ class RelayXBleService : Service() {
             return START_NOT_STICKY
         }
 
-        startForeground(NOTIFICATION_ID, buildNotification("Initializing RelayX Mesh..."))
+        startForegroundCompat(NOTIFICATION_ID, buildNotification("Initializing RelayX Mesh..."))
         return START_STICKY
     }
 
@@ -106,6 +107,29 @@ class RelayXBleService : Service() {
     }
 
     fun isMeshRunning(): Boolean = isMeshActive
+
+    /**
+     * Calls startForeground() with the correct FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+     * flag on API 29+ (Android 10+), where foregroundServiceType must be specified
+     * explicitly in code when it is declared in the manifest.
+     * Falls back to the no-type overload on older APIs.
+     * Wraps in try/catch so a SecurityException is logged rather than crashing the process.
+     */
+    private fun startForegroundCompat(id: Int, notification: Notification) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    id,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                )
+            } else {
+                startForeground(id, notification)
+            }
+        } catch (e: SecurityException) {
+            Log.e(TAG, "startForeground failed — missing BLUETOOTH_CONNECT or FOREGROUND_SERVICE permission: ${e.message}")
+        }
+    }
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
