@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base spacing -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_s">8dp</dimen>
+    <dimen name="spacing_m">16dp</dimen>
+    <dimen name="spacing_l">24dp</dimen>
+    <dimen name="spacing_xl">32dp</dimen>
+    <dimen name="spacing_xxl">48dp</dimen>
+
+    <!-- Screen horizontal padding -->
+    <dimen name="screen_padding_h">20dp</dimen>
+    <dimen name="screen_padding_v">24dp</dimen>
+
+    <!-- Cards -->
+    <dimen name="card_radius">20dp</dimen>
+    <dimen name="card_radius_small">12dp</dimen>
+    <dimen name="card_padding">20dp</dimen>
+    <dimen name="card_elevation">0dp</dimen>
+
+    <!-- Buttons -->
+    <dimen name="btn_height">56dp</dimen>
+    <dimen name="btn_radius">28dp</dimen>
+    <dimen name="btn_radius_small">20dp</dimen>
+    <dimen name="btn_text_size">16sp</dimen>
+
+    <!-- Typography -->
+    <dimen name="text_display">28sp</dimen>
+    <dimen name="text_headline">22sp</dimen>
+    <dimen name="text_title">18sp</dimen>
+    <dimen name="text_body">14sp</dimen>
+    <dimen name="text_caption">12sp</dimen>
+    <dimen name="text_label">11sp</dimen>
+
+    <!-- Nav -->
+    <dimen name="nav_height">72dp</dimen>
+    <dimen name="nav_icon_size">24dp</dimen>
+    <dimen name="nav_indicator_radius">20dp</dimen>
+
+    <!-- Dino asset sizes -->
+    <dimen name="dino_splash_size">180dp</dimen>
+    <dimen name="dino_onboarding_size">260dp</dimen>
+    <dimen name="dino_card_size">130dp</dimen>
+    <dimen name="dino_header_size">100dp</dimen>
+    <dimen name="dino_avatar_size">44dp</dimen>
+
+    <!-- Status dot -->
+    <dimen name="status_dot_size">8dp</dimen>
+
+    <!-- Alert icon container -->
+    <dimen name="alert_icon_container">44dp</dimen>
+    <dimen name="alert_icon_size">22dp</dimen>
+
+    <!-- Onboarding dot indicator -->
+    <dimen name="dot_size">8dp</dimen>
+    <dimen name="dot_active_width">24dp</dimen>
+    <dimen name="dot_spacing">6dp</dimen>
+</resources>

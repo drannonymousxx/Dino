@@ -60,7 +60,7 @@ class RelayXBleService : Service() {
             return START_NOT_STICKY
         }
 
-        startForegroundCompat(NOTIFICATION_ID, buildNotification("Initializing RelayX Mesh..."))
+        startForegroundCompat(NOTIFICATION_ID, buildNotification("Starting mesh…"))
         return START_STICKY
     }
 
@@ -84,7 +84,7 @@ class RelayXBleService : Service() {
         poller.start()
 
         isMeshActive = true
-        updateNotification("RelayX Emergency Mesh Active (Listening & Relaying)")
+        updateNotification("Listening for and relaying nearby alerts")
         Log.i(TAG, "RelayX Mesh Service initialized successfully.")
     }
 
@@ -107,6 +107,16 @@ class RelayXBleService : Service() {
     }
 
     fun isMeshRunning(): Boolean = isMeshActive
+
+    /** Addresses of BLE peers discovered by the active scanner (empty when mesh is stopped). */
+    fun getDiscoveredPeers(): List<String> = blePeerManager?.getDiscoveredPeers() ?: emptyList()
+
+    /** Restarts BLE scanning. Returns false when the mesh is not running or the scan could not start. */
+    fun refreshDiscovery(): Boolean {
+        val manager = blePeerManager ?: return false
+        manager.stopPeerDiscovery()
+        return manager.startPeerDiscovery()
+    }
 
     /**
      * Calls startForeground() with the correct FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
@@ -154,9 +164,9 @@ class RelayXBleService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("RelayX Mesh Active")
+            .setContentTitle("Dino mesh active")
             .setContentText(statusText)
-            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setSmallIcon(org.relayx.R.drawable.ic_stat_dino)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

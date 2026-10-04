@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App name -->
+    <string name="app_name">Dino</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Your emergency companion</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get Started</string>
+
+    <string name="slide1_title">Meet DINO</string>
+    <string name="slide1_desc">Your offline emergency companion to stay connected and get help when it matters.</string>
+
+    <string name="slide2_title">Share and Stay Connected</string>
+    <string name="slide2_desc">Send alerts and communicate with nearby devices, even without internet.</string>
+
+    <string name="slide3_title">Be Prepared Together</string>
+    <string name="slide3_desc">Join a safer community by helping each other during emergencies, anytime, anywhere.</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Setting up Dino</string>
+    <string name="setup_initializing">Creating your secure device identity…</string>
+    <string name="setup_ready">Device ready</string>
+    <string name="setup_failed">Setup failed</string>
+    <string name="setup_permission_title">Enable Bluetooth</string>
+    <string name="setup_permission_desc">Dino uses Bluetooth to find and communicate with nearby devices during emergencies.</string>
+    <string name="setup_grant">Grant Permissions</string>
+    <string name="setup_retry">Retry</string>
+    <string name="setup_bt_disabled">Bluetooth is off. Please enable it to use Dino\'s mesh network.</string>
+    <string name="setup_continue">Continue</string>
+
+    <!-- Nav -->
+    <string name="nav_home">Home</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_network">Network</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Hello, Dino</string>
+    <string name="home_dashboard">Dashboard</string>
+    <string name="home_nearby_devices">Nearby Devices</string>
+    <string name="home_active_alerts">Active Alerts</string>
+    <string name="home_send_sos">Send SOS</string>
+    <string name="home_sos_desc">Quickly alert nearby devices on the mesh network.</string>
+    <string name="home_mesh_title">Mesh Network</string>
+    <string name="home_mesh_desc">Discover and connect with nearby devices to relay messages.</string>
+    <string name="home_mesh_active">Mesh active</string>
+    <string name="home_mesh_inactive">Mesh inactive</string>
+    <string name="home_mesh_bt_off">Bluetooth is off</string>
+    <string name="home_mesh_no_permission">Permission needed</string>
+    <string name="home_device_fmt">Device %1$s</string>
+    <string name="home_recent_alerts">Recent Alerts</string>
+    <string name="home_recent_alerts_desc">View and manage your emergency alerts.</string>
+    <string name="home_search_hint">Search</string>
+
+    <!-- Alerts -->
+    <string name="alerts_header">Stay Safe</string>
+    <string name="alerts_title">Alerts</string>
+    <string name="alerts_desc">View, manage and track your emergency alerts.</string>
+    <string name="alerts_tab_all">All</string>
+    <string name="alerts_tab_active">Active</string>
+    <string name="alerts_tab_received">Received</string>
+    <string name="alerts_tab_history">History</string>
+    <string name="alerts_send_new">Send New Alert</string>
+    <string name="alerts_send_new_desc">Quickly create and share an emergency alert with nearby devices.</string>
+    <string name="alerts_send_sos">Send SOS  →</string>
+    <string name="alerts_recent">Recent Alerts</string>
+    <string name="alerts_view_all">View All →</string>
+    <string name="alerts_empty">No alerts yet.\nDino is watching over you.</string>
+
+    <!-- Network -->
+    <string name="network_header">Network</string>
+    <string name="network_title">Stay Connected</string>
+    <string name="network_desc">Discover and connect with nearby devices to share alerts and stay safe together.</string>
+    <string name="network_mesh_label">Mesh Network</string>
+    <string name="network_mesh_connected">You are connected</string>
+    <string name="network_mesh_active_badge">Active</string>
+    <string name="network_mesh_inactive_badge">Inactive</string>
+    <string name="network_nearby">Nearby Devices</string>
+    <string name="network_refresh">Refresh</string>
+    <string name="network_connect">Connect</string>
+    <string name="network_empty">No devices nearby.\nDino is scanning…</string>
+    <string name="network_bt_off">Bluetooth is off. Enable it to discover nearby devices.</string>
+    <string name="network_permissions_missing">Bluetooth permissions required.</string>
+    <string name="network_grant">Grant</string>
+
+    <!-- Activity -->
+    <string name="activity_title">Activity</string>
+    <string name="activity_empty">No activity yet.\nEvents will appear here.</string>
+
+    <!-- Settings -->
+    <string name="settings_header">Settings</string>
+    <string name="settings_title">Your App</string>
+    <string name="settings_desc">Customize your experience and keep DINO ready.</string>
+    <string name="settings_profile_title">Hello, Dino</string>
+    <string name="settings_profile_subtitle">View and manage your profile</string>
+    <string name="settings_device_network">Device &amp; Network</string>
+    <string name="settings_device_network_sub">Bluetooth, device status and mesh settings</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_sub">Alert updates and app notifications</string>
+    <string name="settings_permissions">Permissions</string>
+    <string name="settings_permissions_sub">Manage Bluetooth and more</string>
+    <string name="settings_privacy">Privacy &amp; Safety</string>
+    <string name="settings_privacy_sub">Control your data and stay safe</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_sub">App version and legal information</string>
+    <string name="settings_reset_identity">Reset Device Identity</string>
+    <string name="settings_reset_confirm_title">Reset Device Identity?</string>
+    <string name="settings_reset_confirm_msg">This will permanently erase your current secure device identity and generate a new one. This cannot be undone.</string>
+    <string name="settings_reset_confirm_yes">Reset</string>
+    <string name="settings_reset_cancel">Cancel</string>
+
+    <!-- SOS Dialog -->
+    <string name="sos_dialog_title">Send SOS Alert?</string>
+    <string name="sos_dialog_msg">This will broadcast an emergency SOS to all nearby Dino devices on the mesh network.</string>
+    <string name="sos_confirm">Send SOS</string>
+    <string name="sos_cancel">Cancel</string>
+
+    <!-- Errors -->
+    <string name="err_native_unavailable">Native engine unavailable. Please reinstall the app.</string>
+    <string name="err_identity_corrupted">Device identity corrupted. Please reset.</string>
+    <string name="err_generic">Something went wrong. Please try again.</string>
+
+    <!-- Version -->
+    <string name="app_version">Version 0.1.0</string>
+    <string name="app_version_fmt">Dino · Version %1$s</string>
+
+    <!-- Setup (additional) -->
+    <string name="setup_device_id_fmt">Device ID\n%1$s</string>
+    <string name="setup_ready_desc">Your secure identity is ready.</string>
+    <string name="setup_skip_bluetooth">Continue without Bluetooth</string>
+    <string name="setup_bt_off_title">Turn on Bluetooth</string>
+    <string name="setup_enable_bluetooth">Turn on Bluetooth</string>
+    <string name="setup_ble_unsupported_title">Bluetooth LE unavailable</string>
+    <string name="setup_ble_unsupported">This device does not support Bluetooth Low Energy, so the mesh network cannot run. You can still create alerts that are stored on this device.</string>
+
+    <!-- Alerts (additional) -->
+    <string name="alerts_custom">Create custom alert</string>
+    <string name="alerts_send">Send</string>
+    <string name="alerts_category">Category</string>
+    <string name="alerts_priority">Priority</string>
+    <string name="alerts_message_hint">Describe the situation</string>
+    <string name="alerts_message_required">Enter a short description</string>
+    <string name="alert_incoming_title">Incoming alert</string>
+    <string name="alert_incoming_from">From %1$s</string>
+    <string name="alert_time_priority">%1$s  •  %2$s priority</string>
+    <string name="sos_default_text">I need immediate assistance.</string>
+    <string name="sos_created">Alert signed and stored. It will be relayed to nearby devices when peers are in range.</string>
+    <string name="sos_failed">Could not create alert: %1$s</string>
+    <string name="detail_status">Status: %1$s</string>
+    <string name="detail_priority">Priority: %1$s</string>
+    <string name="detail_origin">Origin: %1$s</string>
+    <string name="detail_this_device">this device</string>
+    <string name="detail_received">Time: %1$s</string>
+    <string name="detail_size">Size: %1$d bytes</string>
+    <string name="detail_id">Message ID: %1$s</string>
+    <string name="dialog_close">Close</string>
+
+    <!-- Network (additional) -->
+    <string name="network_discovered">Nearby</string>
+    <string name="network_nearby_count">Nearby Devices (%1$d)</string>
+    <string name="network_peer_fmt">Dino device %1$d</string>
+    <string name="network_mesh_running">Mesh service is running. Scanning for and advertising to nearby devices.</string>
+    <string name="network_mesh_starting">Mesh service is not running yet.</string>
+    <string name="network_scanning">Scanning for nearby devices…</string>
+    <string name="network_scan_unavailable">Scanning is unavailable until the mesh is running.</string>
+
+    <!-- Activity (additional) -->
+    <string name="activity_header">History</string>
+    <string name="activity_alert_created">%1$s alert created</string>
+    <string name="activity_alert_received">Alert received</string>
+    <string name="activity_alert_delivered">Alert delivered to gateway</string>
+
+    <!-- Settings (additional) -->
+    <string name="settings_gateway">Gateway Sync</string>
+    <string name="settings_gateway_sub">Upload stored alerts to a gateway server</string>
+    <string name="settings_gateway_msg">Enter the gateway server address to sync stored alerts.</string>
+    <string name="settings_gateway_hint">Gateway URL</string>
+    <string name="settings_gateway_sync">Sync now</string>
+    <string name="settings_gateway_syncing">Syncing…</string>
+    <string name="settings_gateway_required">Enter a URL</string>
+    <string name="settings_gateway_done">Gateway sync finished: %1$d packet(s) synced.</string>
+    <string name="settings_gateway_failed">Gateway sync failed: %1$s</string>
+    <string name="settings_reset_identity_sub">Erase this device\'s keys and create a new identity</string>
+    <string name="settings_privacy_body">Alerts are signed with a key that never leaves this device. Dino uses Bluetooth only to exchange alerts with nearby devices, does not use your location, and only contacts the internet when you run a gateway sync.</string>
+    <string name="settings_about_body">Dino offline emergency coordination.\nVersion %1$s</string>
+    <string name="profile_body">Device ID:\n%1$s\n\nPublic key:\n%2$s</string>
+    <string name="profile_copy">Copy ID</string>
+    <string name="profile_copied">Device ID copied</string>
+</resources>

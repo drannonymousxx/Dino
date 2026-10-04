@@ -115,4 +115,6 @@ class BlePeerManager(
     }
 
     fun getDiscoveredPeerCount(): Int = discoveredPeers.size
+
+    fun getDiscoveredPeers(): List<String> = discoveredPeers.keys.toList().sorted()
 }

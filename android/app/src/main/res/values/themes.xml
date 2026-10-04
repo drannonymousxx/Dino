@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base application theme — Material Components 1.9.0 / Light.NoActionBar -->
+    <style name="Theme.Dino" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/dino_red</item>
+        <item name="colorPrimaryVariant">@color/dino_red_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/dino_red_light</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSurface">@color/bg_card</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="android:colorBackground">@color/bg_screen</item>
+        <item name="colorOnBackground">@color/text_primary</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/bg_nav</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <!-- Splash screen theme (no action bar, brand background) -->
+    <style name="Theme.Dino.Splash" parent="Theme.Dino">
+        <item name="android:windowBackground">@color/bg_splash</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/bg_splash</item>
+    </style>
+
+    <!-- Onboarding theme (white bg) -->
+    <style name="Theme.Dino.Onboarding" parent="Theme.Dino">
+        <item name="android:windowBackground">@color/bg_onboarding_top</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Primary button -->
+    <style name="Widget.Dino.Button.Primary" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/dino_red</item>
+        <item name="cornerRadius">@dimen/btn_radius</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">@dimen/btn_text_size</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:minHeight">@dimen/btn_height</item>
+        <item name="rippleColor">@color/dino_red_dark</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Outline / secondary button -->
+    <style name="Widget.Dino.Button.Outline" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="strokeColor">@color/dino_red</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="cornerRadius">@dimen/btn_radius</item>
+        <item name="android:textColor">@color/dino_red</item>
+        <item name="android:textSize">@dimen/btn_text_size</item>
+        <item name="android:minHeight">@dimen/btn_height</item>
+        <item name="rippleColor">@color/dino_red_tint</item>
+    </style>
+
+    <!-- Small pill badge button (Connect, Refresh etc.) -->
+    <style name="Widget.Dino.Button.Pill" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/dino_red_tint</item>
+        <item name="cornerRadius">@dimen/btn_radius_small</item>
+        <item name="android:textColor">@color/dino_red</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Card style -->
+    <style name="Widget.Dino.Card" parent="Widget.MaterialComponents.CardView">
+        <item name="cardCornerRadius">@dimen/card_radius</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardBackgroundColor">@color/bg_card</item>
+        <item name="strokeColor">@color/stroke</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
+    <!-- Filter chip (TextView) -->
+    <style name="Widget.Dino.Chip" parent="">
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:background">@drawable/bg_chip_off</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- Text styles -->
+
+    <style name="TextAppearance.Dino.Display" parent="TextAppearance.MaterialComponents.Headline4">
+        <item name="android:textSize">@dimen/text_display</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
+    <style name="TextAppearance.Dino.Headline" parent="TextAppearance.MaterialComponents.Headline5">
+        <item name="android:textSize">@dimen/text_headline</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.Dino.Title" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:textSize">@dimen/text_title</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.Dino.Body" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="TextAppearance.Dino.Caption" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">@dimen/text_caption</item>
+        <item name="android:textColor">@color/text_caption</item>
+    </style>
+
+    <style name="TextAppearance.Dino.Label" parent="TextAppearance.MaterialComponents.Overline">
+        <item name="android:textSize">@dimen/text_label</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:letterSpacing">0.03</item>
+    </style>
+
+    <style name="TextAppearance.Dino.SectionHeader" parent="">
+        <item name="android:textSize">@dimen/text_caption</item>
+        <item name="android:textColor">@color/text_caption</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.05</item>
+    </style>
+</resources>

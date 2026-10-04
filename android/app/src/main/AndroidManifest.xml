@@ -30,20 +30,40 @@
                      android:maxSdkVersion="30" />
 
     <application
+        android:name=".DinoApp"
         android:allowBackup="false"
-        android:icon="@android:drawable/ic_dialog_alert"
-        android:label="RelayX Mesh"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AppCompat.DayNight.DarkActionBar">
-        
+        android:theme="@style/Theme.Dino">
+
+        <!-- Entry point: Splash screen routes to Onboarding or Setup. -->
         <activity
-            android:name=".ui.MainActivity"
-            android:exported="true">
+            android:name=".ui.SplashActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Dino.Splash"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.OnboardingActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Dino.Onboarding"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.SetupActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
 
         <!-- foregroundServiceType="connectedDevice" is correct for BLE GATT mesh.  -->
         <!-- "location" type was incorrectly set and caused a SecurityException on   -->

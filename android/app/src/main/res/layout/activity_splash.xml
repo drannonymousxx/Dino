@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_splash">
+
+    <!-- Dino wordmark: styled text since no vector wordmark asset -->
+    <TextView
+        android:id="@+id/tv_wordmark"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="dino"
+        android:textColor="@color/white"
+        android:textSize="64sp"
+        android:textStyle="bold"
+        android:letterSpacing="-0.02"
+        android:alpha="0"
+        android:translationY="24dp"
+        android:fontFamily="sans-serif"/>
+
+    <!-- Tagline -->
+    <TextView
+        android:id="@+id/tv_tagline"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="80dp"
+        android:text="@string/splash_tagline"
+        android:textColor="#CCFFFFFF"
+        android:textSize="16sp"
+        android:alpha="0"
+        android:fontFamily="sans-serif"/>
+
+</FrameLayout>

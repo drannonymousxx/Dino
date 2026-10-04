@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand -->
+    <color name="dino_red">#FE5335</color>
+    <color name="dino_red_dark">#E03A1E</color>
+    <color name="dino_red_light">#FF7A5C</color>
+    <color name="dino_red_tint">#FFF0ED</color>
+    <color name="dino_red_tint2">#FFE4DF</color>
+
+    <!-- Backgrounds -->
+    <color name="bg_screen">#FFF8F7</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="bg_card_alt">#FFF3F1</color>
+    <color name="bg_splash">#FE5335</color>
+    <color name="bg_onboarding_top">#FFFFFF</color>
+    <color name="bg_nav">#FFFFFF</color>
+
+    <!-- Text -->
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#6B6B6B</color>
+    <color name="text_caption">#9E9E9E</color>
+    <color name="text_on_brand">#FFFFFF</color>
+    <color name="text_on_card">#1A1A1A</color>
+
+    <!-- Status -->
+    <color name="status_active">#FE5335</color>
+    <color name="status_received">#F59E0B</color>
+    <color name="status_resolved">#10B981</color>
+    <color name="status_history">#A78BFA</color>
+    <color name="status_inactive">#9E9E9E</color>
+
+    <!-- Mesh / Network -->
+    <color name="mesh_active">#10B981</color>
+    <color name="mesh_inactive">#9E9E9E</color>
+    <color name="mesh_bg">#E8FDF5</color>
+
+    <!-- Nav -->
+    <color name="nav_selected">#FE5335</color>
+    <color name="nav_unselected">#9E9E9E</color>
+    <color name="nav_indicator">#FFF0ED</color>
+
+    <!-- Separator -->
+    <color name="divider">#F0F0F0</color>
+    <color name="stroke">#EBEBEB</color>
+
+    <!-- Compat required -->
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/homeFragment">
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="org.relayx.ui.HomeFragment"
+        android:label="Home" />
+
+    <fragment
+        android:id="@+id/alertsFragment"
+        android:name="org.relayx.ui.AlertsFragment"
+        android:label="Alerts" />
+
+    <fragment
+        android:id="@+id/networkFragment"
+        android:name="org.relayx.ui.NetworkFragment"
+        android:label="Network" />
+
+    <fragment
+        android:id="@+id/activityFragment"
+        android:name="org.relayx.ui.ActivityFragment"
+        android:label="Activity" />
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="org.relayx.ui.SettingsFragment"
+        android:label="Settings" />
+</navigation>
