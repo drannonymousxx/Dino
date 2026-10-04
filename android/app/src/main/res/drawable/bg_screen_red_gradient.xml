@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Clean base surface -->
+    <item>
+        <color android:color="#FFF9F9FC" />
+    </item>
+
+    <!-- Top-Right subtle red ambient accent -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:centerX="92%"
+                android:centerY="4%"
+                android:centerColor="#0AFE4D55"
+                android:endColor="#00000000"
+                android:gradientRadius="420dp"
+                android:startColor="#1DFE4D55"
+                android:type="radial" />
+        </shape>
+    </item>
+
+    <!-- Bottom-Left soft deep red ambient accent -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:centerX="8%"
+                android:centerY="85%"
+                android:centerColor="#06E63946"
+                android:endColor="#00000000"
+                android:gradientRadius="480dp"
+                android:startColor="#16E63946"
+                android:type="radial" />
+        </shape>
+    </item>
+
+    <!-- Left side subtle red gradient touch -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:centerColor="#00000000"
+                android:endColor="#00000000"
+                android:startColor="#0CE63946"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>

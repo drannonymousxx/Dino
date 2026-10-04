@@ -78,6 +78,8 @@
 
     <!-- Filter chip (TextView) -->
     <style name="Widget.Dino.Chip" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
         <item name="android:gravity">center</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
@@ -87,6 +89,16 @@
         <item name="android:focusable">true</item>
     </style>
 
+    <style name="Widget.Dino.SplashLetter" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">68sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/fredoka_bold</item>
+        <item name="fontFamily">@font/fredoka_bold</item>
+    </style>
+
     <!-- Text styles -->
 
     <style name="TextAppearance.Dino.Display" parent="TextAppearance.MaterialComponents.Headline4">
@@ -94,6 +106,8 @@
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">-0.02</item>
+        <item name="android:fontFamily">@font/fredoka_bold</item>
+        <item name="fontFamily">@font/fredoka_bold</item>
     </style>
 
     <style name="TextAppearance.Dino.Headline" parent="TextAppearance.MaterialComponents.Headline5">

@@ -66,6 +66,7 @@ class AlertsFragment : Fragment() {
 
     private fun render() {
         if (_b == null) return
+        val ctx = context ?: return
         val all = DinoRuntime.packets.value.orEmpty()
         val shown = when (filter) {
             Filter.ALL -> all
@@ -79,7 +80,7 @@ class AlertsFragment : Fragment() {
         ).forEach { (f, chip) ->
             val on = f == filter
             chip.setBackgroundResource(if (on) R.drawable.bg_pill_brand else R.drawable.bg_chip_off)
-            chip.setTextColor(ContextCompat.getColor(requireContext(), if (on) R.color.white else R.color.text_secondary))
+            chip.setTextColor(ContextCompat.getColor(ctx, if (on) R.color.white else R.color.text_secondary))
         }
         b.tvListTitle.setText(if (filter == Filter.ALL) R.string.alerts_recent else filterTitle())
         adapter.submit(shown)

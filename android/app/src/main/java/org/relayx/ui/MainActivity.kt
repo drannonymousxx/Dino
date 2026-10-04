@@ -44,16 +44,16 @@ class MainActivity : AppCompatActivity() {
             .setPopExitAnim(android.R.anim.fade_out)
             .build()
 
-        binding.bottomNav.setOnItemSelectedListener { item ->
-            if (navController.currentDestination?.id != item.itemId) {
-                navController.navigate(item.itemId, null, options)
+        binding.bottomNav.setOnItemSelectedListener { itemId ->
+            if (navController.currentDestination?.id != itemId) {
+                navController.navigate(itemId, null, options)
             }
             true
         }
         binding.bottomNav.setOnItemReselectedListener { }
         navController.addOnDestinationChangedListener { _, destination, _ ->
             if (binding.bottomNav.selectedItemId != destination.id) {
-                binding.bottomNav.menu.findItem(destination.id)?.isChecked = true
+                binding.bottomNav.setSelectedItemId(destination.id, animate = true)
             }
         }
 

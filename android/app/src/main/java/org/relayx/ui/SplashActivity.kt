@@ -1,19 +1,24 @@
 package org.relayx.ui
 
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.view.animation.DecelerateInterpolator
 import androidx.appcompat.app.AppCompatActivity
 import org.relayx.R
 import org.relayx.app.DinoRuntime
 import org.relayx.databinding.ActivitySplashBinding
 
-/** Brand splash. Animates the wordmark, starts identity loading in parallel, then routes onward. */
+/** Brand splash. Animates the Dino wordmark letter by letter (D -> i -> n -> o), then routes onward. */
 class SplashActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
+    private var animatorSet: AnimatorSet? = null
+
     private val route = Runnable {
         val next = if (DinoRuntime.isOnboardingDone()) SetupActivity::class.java else OnboardingActivity::class.java
         startActivity(Intent(this, next))
@@ -28,18 +33,48 @@ class SplashActivity : AppCompatActivity() {
         val binding = ActivitySplashBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.tvWordmark.animate()
-            .alpha(1f).translationY(0f).setDuration(600)
-            .setInterpolator(DecelerateInterpolator()).start()
-        binding.tvTagline.animate()
-            .alpha(1f).setStartDelay(350).setDuration(600).start()
+        val letters = listOf(
+            binding.tvLetterD,
+            binding.tvLetterI,
+            binding.tvLetterN,
+            binding.tvLetterO
+        )
+
+        // Initialize letters hidden with subtle downward translation and scale
+        letters.forEach { view ->
+            view.alpha = 0f
+            view.translationY = 28f
+            view.scaleX = 0.85f
+            view.scaleY = 0.85f
+        }
+
+        val interpolator = DecelerateInterpolator(1.5f)
+        val animators = letters.mapIndexed { index, view ->
+            val alphaAnim = ObjectAnimator.ofFloat(view, View.ALPHA, 0f, 1f)
+            val transYAnim = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, 28f, 0f)
+            val scaleXAnim = ObjectAnimator.ofFloat(view, View.SCALE_X, 0.85f, 1.0f)
+            val scaleYAnim = ObjectAnimator.ofFloat(view, View.SCALE_Y, 0.85f, 1.0f)
+
+            AnimatorSet().apply {
+                playTogether(alphaAnim, transYAnim, scaleXAnim, scaleYAnim)
+                duration = 320
+                startDelay = 120L + (index * 160L) // Staggered order: D (120ms), i (280ms), n (440ms), o (600ms)
+                this.interpolator = interpolator
+            }
+        }
+
+        animatorSet = AnimatorSet().apply {
+            playTogether(animators)
+            start()
+        }
 
         // Warm up identity/native node while the splash is visible.
         DinoRuntime.initialize()
-        handler.postDelayed(route, 1500)
+        handler.postDelayed(route, 1600)
     }
 
     override fun onDestroy() {
+        animatorSet?.cancel()
         handler.removeCallbacks(route)
         super.onDestroy()
     }
