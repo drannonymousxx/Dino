@@ -17,6 +17,7 @@ import androidx.lifecycle.MutableLiveData
 import org.json.JSONArray
 import org.json.JSONObject
 import org.relayx.core.RelayXCore
+import org.relayx.core.SecureIdentityStore
 import org.relayx.service.RelayXBleService
 import org.relayx.transport.BlePeerManager
 import java.io.File
@@ -135,7 +136,7 @@ object DinoRuntime {
 
     // ── Identity & node ────────────────────────────────────────────────────
 
-    /** Loads or creates the device identity and opens the native node. Safe to call repeatedly. */
+    /** Loads or creates the device identity via SecureIdentityStore and opens the native node. Safe to call repeatedly. */
     fun initialize() {
         if (_state.value == SetupState.Initializing) return
         if (_state.value == SetupState.Ready && node != null) return
@@ -146,32 +147,28 @@ object DinoRuntime {
                 return@execute
             }
             try {
-                val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                var pubHex = prefs.getString(KEY_PUB_HEX, "") ?: ""
-                var privHex = prefs.getString(KEY_PRIV_HEX, "") ?: ""
-                var devId = prefs.getString(KEY_DEV_ID, "") ?: ""
-
-                val hasStored = pubHex.isNotEmpty() || privHex.isNotEmpty()
-                val validStored = hasStored &&
-                    RelayXCore.isValidHex(pubHex, 64) && RelayXCore.isValidHex(privHex, 128)
-                if (hasStored && !validStored) {
-                    postState(SetupState.Corrupted)
-                    return@execute
-                }
-
+                var stored = SecureIdentityStore.loadOrMigrateIdentity(appContext)
                 var created = false
-                if (!validStored) {
+
+                if (stored == null) {
                     val identity = RelayXCore.parseIdentityJson(RelayXCore.generateIdentity())
                         ?: throw IllegalStateException("Generated identity JSON parsing failed")
-                    pubHex = identity.pubKeyHex
-                    privHex = identity.privKeyHex
-                    devId = identity.deviceId
-                    prefs.edit()
-                        .putString(KEY_PUB_HEX, pubHex)
-                        .putString(KEY_PRIV_HEX, privHex)
-                        .putString(KEY_DEV_ID, devId)
-                        .apply()
+                    stored = SecureIdentityStore.StoredIdentity(
+                        deviceId = identity.deviceId,
+                        pubKeyHex = identity.pubKeyHex,
+                        privKeyHex = identity.privKeyHex
+                    )
+                    SecureIdentityStore.saveIdentity(appContext, stored)
                     created = true
+                }
+
+                val pubHex = stored.pubKeyHex
+                val privHex = stored.privKeyHex
+                val devId = stored.deviceId
+
+                if (!RelayXCore.isValidHex(pubHex, 64) || !RelayXCore.isValidHex(privHex, 128)) {
+                    postState(SetupState.Corrupted)
+                    return@execute
                 }
 
                 val dbFile = File(appContext.filesDir, "relayx_android.db")
@@ -200,7 +197,7 @@ object DinoRuntime {
             node = null
             deviceId = ""
             pubKeyHex = ""
-            appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply()
+            SecureIdentityStore.clearIdentity(appContext)
             main.post {
                 _packets.value = emptyList()
                 _state.value = SetupState.Idle
@@ -318,25 +315,7 @@ object DinoRuntime {
         }
     }
 
-    fun parsePackets(json: String): List<PacketInfo> {
-        val arr = JSONObject(json).optJSONArray("packets") ?: return emptyList()
-        val out = ArrayList<PacketInfo>(arr.length())
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            out.add(
-                PacketInfo(
-                    messageId = o.optString("message_id"),
-                    state = o.optString("state"),
-                    receivedAt = o.optLong("received_at"),
-                    packetType = o.optString("packet_type"),
-                    priority = o.optString("priority"),
-                    originDeviceId = o.optString("origin_device_id"),
-                    blobBytes = o.optInt("blob_bytes")
-                )
-            )
-        }
-        return out.sortedByDescending { it.receivedAt }
-    }
+    fun parsePackets(json: String): List<PacketInfo> = PacketParser.parsePackets(json)
 
     fun isMine(p: PacketInfo): Boolean = deviceId.isNotEmpty() && p.originDeviceId == deviceId
 
