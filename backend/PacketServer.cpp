@@ -11,6 +11,9 @@
 #include "relayx/common/Types.hpp"
 #include "relayx/packet/Packet.hpp"
 #include "relayx/protocol/Serializer.hpp"
+#include "relayx/protocol/PacketValidator.hpp"
+#include "relayx/crypto/CryptoEngine.hpp"
+#include "relayx/crypto/TrustPolicy.hpp"
 
 #include "sqlite3.h"
 
@@ -122,6 +125,7 @@ bool PacketServer::ensure_schema() {
 PacketServer::PacketServer(const std::string& db_path)
     : svr_(std::make_unique<httplib::Server>())
 {
+    CryptoEngine::initialize();
     if (!open_db(db_path)) {
         throw std::runtime_error("PacketServer: failed to open backend DB at " + db_path);
     }
@@ -239,6 +243,38 @@ void PacketServer::handle_ingest(const httplib::Request& req,
         res.status = 400;
         res.set_content("{\"error\":\"blob exceeds MAX_PACKET_SIZE\"}", "application/json");
         return;
+    }
+
+    // Deserialization and validation of packet wire format
+    auto deser = Serializer::deserialize(blob.data(), blob.size());
+    if (deser.is_err()) {
+        res.status = 400;
+        res.set_content("{\"error\":\"malformed packet blob\"}", "application/json");
+        return;
+    }
+    const Packet& pkt = deser.value();
+
+    auto val_res = PacketValidator::validate(pkt);
+    if (val_res.is_err()) {
+        res.status = 400;
+        res.set_content("{\"error\":\"packet validation failed\"}", "application/json");
+        return;
+    }
+
+    // Cryptographic signature and trust validation for authenticated packets
+    if (pkt.protocol_version().value() == 2) {
+        DefaultTrustPolicy trust_policy;
+        if (!trust_policy.is_trusted(pkt.origin_device_id(), pkt.public_key())) {
+            res.status = 403;
+            res.set_content("{\"error\":\"untrusted origin device identity\"}", "application/json");
+            return;
+        }
+        auto verify_res = CryptoEngine::verify_signature(pkt, pkt.public_key());
+        if (verify_res.is_err()) {
+            res.status = 403;
+            res.set_content("{\"error\":\"signature verification failed\"}", "application/json");
+            return;
+        }
     }
 
     // Check duplicate — query first to return 200 (not 201) for existing entries.

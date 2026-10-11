@@ -248,6 +248,17 @@ TEST(BleTransportTest, STRESS004_ConcurrentSendAndReceiveThreadSafety) {
     EXPECT_GT(received_count.load(), 0);
 }
 
+TEST(BleTransportTest, NEG018_OversizedChunkStreamRejected) {
+    BleTransport transport;
+    DeviceId peer_a("dev_peer_a");
+    transport.register_peer(peer_a, true);
+
+    std::vector<uint8_t> huge_chunk(70000, 0xAA);
+    auto res = transport.receive_chunk(peer_a, huge_chunk);
+    EXPECT_TRUE(res.is_err());
+    EXPECT_EQ(res.error(), TransportErrorCode::PayloadTooLarge);
+}
+
 } // namespace
 } // namespace transport
 } // namespace relayx

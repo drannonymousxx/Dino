@@ -520,3 +520,20 @@ TEST_F(SecurityNegativeTest, TrustPolicyBindingNotTransferable) {
     EXPECT_TRUE(policy.is_trusted(
         gen2.value().device_id(), gen2.value().public_key()));
 }
+
+// ===========================================================================
+// SEC-NEG-016: MemoryReplayFilter — bound enforcement on cache capacity
+// ===========================================================================
+
+TEST_F(SecurityNegativeTest, MemoryReplayFilterCapacityLimit) {
+    relayx::MemoryReplayFilter filter;
+    uint64_t now = 1700000000ULL;
+    // Insert more than MAX_REPLAY_ENTRIES entries
+    for (std::size_t i = 0; i <= 50005; ++i) {
+        filter.mark_seen("hash_" + std::to_string(i), now + 3600);
+    }
+    // Capacity must be strictly bounded by MAX_REPLAY_ENTRIES to prevent memory exhaustion
+    EXPECT_EQ(filter.size(), relayx::MAX_REPLAY_ENTRIES);
+    // Recent entry hash_50005 must still be in cache
+    EXPECT_TRUE(filter.is_duplicate_or_invalid("hash_50005", now, now + 3600, now));
+}

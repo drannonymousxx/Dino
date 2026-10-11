@@ -125,6 +125,14 @@ BleTransport::receive_chunk(const DeviceId& peer_id, const std::vector<uint8_t>&
         }
 
         auto& buf = it->second.inbound_buffer;
+
+        // Allocation safety: prevent memory exhaustion from untrusted stream chunks
+        constexpr std::size_t MAX_CHUNK_STREAM = 65536; // 64 KB safety bound
+        if (chunk.size() > MAX_CHUNK_STREAM || buf.size() + chunk.size() > MAX_CHUNK_STREAM) {
+            buf.clear();
+            return Result<void, TransportErrorCode>(TransportErrorCode::PayloadTooLarge, "Chunk stream exceeds maximum buffer limit");
+        }
+
         buf.insert(buf.end(), chunk.begin(), chunk.end());
 
         // Parse length-prefixed frames

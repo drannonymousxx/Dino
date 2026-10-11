@@ -198,6 +198,7 @@ Java_org_relayx_core_RelayXCore_nativeReceivePeerBytes(
     std::string peer_id = JniString(env, jPeerId).to_std_string();
     jsize len = env->GetArrayLength(jChunk);
     if (len <= 0) return 0;
+    if (len > 65536) return -1; // Upper bound check against memory exhaustion
 
     std::vector<uint8_t> chunk(len);
     env->GetByteArrayRegion(jChunk, 0, len, reinterpret_cast<jbyte*>(chunk.data()));
@@ -212,7 +213,7 @@ Java_org_relayx_core_RelayXCore_nativeGetPendingOutboundBytes(
     jlong handle, jstring jPeerId, jint maxBytes
 ) {
     AndroidNodeBridge* bridge = get_bridge_ptr(handle);
-    if (!bridge) return env->NewByteArray(0);
+    if (!bridge || maxBytes <= 0) return env->NewByteArray(0);
 
     std::string peer_id = JniString(env, jPeerId).to_std_string();
     auto bytes = bridge->get_pending_outbound(peer_id, static_cast<std::size_t>(maxBytes));

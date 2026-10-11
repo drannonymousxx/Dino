@@ -1,4 +1,5 @@
 #include "relayx/crypto/ReplayFilter.hpp"
+#include "relayx/common/Constants.hpp"
 
 namespace relayx {
 
@@ -21,6 +22,10 @@ bool MemoryReplayFilter::is_duplicate_or_invalid(const std::string& replay_hash,
 }
 
 void MemoryReplayFilter::mark_seen(const std::string& replay_hash, uint64_t expires_at) {
+    if (seen_hashes_.size() >= MAX_REPLAY_ENTRIES) {
+        // Enforce upper bound on in-memory replay filter cache to prevent memory exhaustion
+        seen_hashes_.erase(seen_hashes_.begin());
+    }
     seen_hashes_[replay_hash] = expires_at;
 }
 

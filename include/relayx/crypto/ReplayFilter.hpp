@@ -38,6 +38,7 @@ public:
 
     void mark_seen(const std::string& replay_hash, uint64_t expires_at) override;
     void purge_expired(uint64_t current_time);
+    std::size_t size() const { return seen_hashes_.size(); }
 
 private:
     std::unordered_map<std::string, uint64_t> seen_hashes_;

@@ -19,7 +19,11 @@ class SplashActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var animatorSet: AnimatorSet? = null
 
+    private var isNavigated = false
+
     private val route = Runnable {
+        if (isFinishing || isDestroyed || isNavigated) return@Runnable
+        isNavigated = true
         val next = if (DinoRuntime.isOnboardingDone()) SetupActivity::class.java else OnboardingActivity::class.java
         startActivity(Intent(this, next))
         @Suppress("DEPRECATION")
@@ -57,8 +61,8 @@ class SplashActivity : AppCompatActivity() {
 
             AnimatorSet().apply {
                 playTogether(alphaAnim, transYAnim, scaleXAnim, scaleYAnim)
-                duration = 320
-                startDelay = 120L + (index * 160L) // Staggered order: D (120ms), i (280ms), n (440ms), o (600ms)
+                duration = 380
+                startDelay = 150L + (index * 220L) // Staggered order: D (150ms), i (370ms), n (590ms), o (810ms, finishes 1190ms)
                 this.interpolator = interpolator
             }
         }
@@ -70,7 +74,8 @@ class SplashActivity : AppCompatActivity() {
 
         // Warm up identity/native node while the splash is visible.
         DinoRuntime.initialize()
-        handler.postDelayed(route, 1600)
+        // Deliberate 3-second splash duration: animation completes at ~1.2s, holds wordmark until 3.0s, then transitions
+        handler.postDelayed(route, 3000L)
     }
 
     override fun onDestroy() {
@@ -78,4 +83,5 @@ class SplashActivity : AppCompatActivity() {
         handler.removeCallbacks(route)
         super.onDestroy()
     }
+
 }

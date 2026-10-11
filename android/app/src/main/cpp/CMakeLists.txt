@@ -57,12 +57,12 @@ add_library(relayx_jni SHARED
 # Cryptography Mode Safety Guard:
 # Debug builds permit RELAYX_ALLOW_STUB_CRYPTO for developer testing.
 # Release builds strictly forbid stub cryptography and require HAVE_LIBSODIUM.
-if(CMAKE_BUILD_TYPE STREQUAL "Release")
-    if(NOT HAVE_LIBSODIUM)
-        message(FATAL_ERROR "Release build error: Stub cryptography (RELAYX_ALLOW_STUB_CRYPTO) is strictly forbidden in Release mode. Libsodium (HAVE_LIBSODIUM=1) is required.")
-    endif()
-else()
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     target_compile_definitions(relayx_jni PRIVATE RELAYX_ALLOW_STUB_CRYPTO=1)
+else()
+    if(NOT HAVE_LIBSODIUM)
+        message(FATAL_ERROR "Release/Production build error: Stub cryptography (RELAYX_ALLOW_STUB_CRYPTO) is strictly forbidden in non-Debug builds. Libsodium (HAVE_LIBSODIUM=1) is required.")
+    endif()
 endif()
 
 target_compile_definitions(relayx_jni PRIVATE

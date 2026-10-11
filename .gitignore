@@ -1,5 +1,8 @@
+﻿# Build directories and outputs
 build/
 build_*/
+out/
+cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 *.obj
@@ -7,21 +10,63 @@ CMakeCache.txt
 *.exe
 *.lib
 *.a
+
+# IDE and Editor configurations
 .vs/
 .idea/
 .vscode/
+
+# Local databases and locks
 *.db
 *.db-wal
 *.db-shm
 *.res
+
+# Android build outputs and caches
 .gradle/
 android/.gradle/
+android/build/
 android/app/build/
 android/.cxx/
 android/app/.cxx/
+
+# Environment files and credentials
+.env
+.env.*
+*.env
 local.properties
 android/local.properties
+*.keystore
+*.jks
 
+# Package outputs
+*.apk
+*.aab
+
+# Local device crash dumps, logs and UI dumps
+*.log
+*-log.txt
+relayx-crash-log.txt
+window_dump*.xml
+android/window_dump*.xml
+ui_test_dump.xml
+*.dump
 
 # Local development tools
 /tools/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Documentation and internal development notes
+# These are excluded from the public repository.
+# All files are preserved locally.
+*.md
+*.MD
+AGENTS.md
+docs/
+
+# Design inspiration and reference screenshots
+# Private reference material — not required to build or run the app.
+Assets/Screen Replation Inspo/
