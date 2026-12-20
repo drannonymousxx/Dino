@@ -58,7 +58,7 @@ static Packet make_v2_packet(const DeviceIdentity& id, uint32_t ttl = 3) {
     uint64_t NOW = now_epoch();
     std::vector<uint8_t> pt = {'G', 'W', 'Y'};
     auto nonce = CryptoEngine::generate_nonce();
-    auto key   = CryptoEngine::get_emergency_domain_key();
+    auto key   = CryptoEngine::generate_payload_key();
     std::vector<uint8_t> aad = {
         static_cast<uint8_t>(PacketType::MESSAGE),
         static_cast<uint8_t>(Priority::CRITICAL)
@@ -252,7 +252,7 @@ TEST_F(GatewayTest, ExpiredPacketSkippedDuringSync) {
     uint64_t past = 1000ULL;
     std::vector<uint8_t> pt = {'E', 'X', 'P'};
     auto nonce = CryptoEngine::generate_nonce();
-    auto key   = CryptoEngine::get_emergency_domain_key();
+    auto key   = CryptoEngine::generate_payload_key();
     std::vector<uint8_t> aad = {
         static_cast<uint8_t>(PacketType::MESSAGE),
         static_cast<uint8_t>(Priority::NORMAL)

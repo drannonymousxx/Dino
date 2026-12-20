@@ -51,7 +51,7 @@ static Packet make_v2_packet(const DeviceIdentity& identity, uint32_t ttl = 4) {
     uint64_t NOW = now_epoch();
     std::vector<uint8_t> pt = {'R', 'T', 'E'};
     auto nonce = CryptoEngine::generate_nonce();
-    auto key   = CryptoEngine::get_emergency_domain_key();
+    auto key   = CryptoEngine::generate_payload_key();
     std::vector<uint8_t> aad = {
         static_cast<uint8_t>(PacketType::MESSAGE),
         static_cast<uint8_t>(Priority::CRITICAL)
@@ -315,7 +315,7 @@ TEST_F(RoutingTest, ExpiredPacketSkippedDuringForwarding) {
     // inbound pipeline which would reject it as expired).
     std::vector<uint8_t> pt = {'E', 'X', 'P'};
     auto nonce = CryptoEngine::generate_nonce();
-    auto key   = CryptoEngine::get_emergency_domain_key();
+    auto key   = CryptoEngine::generate_payload_key();
     std::vector<uint8_t> aad = {
         static_cast<uint8_t>(PacketType::MESSAGE),
         static_cast<uint8_t>(Priority::NORMAL)

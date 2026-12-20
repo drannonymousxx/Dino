@@ -98,7 +98,7 @@ class BlePeerManager(
             discoveredPeers[devAddress] = now
 
             if (isNew) {
-                Log.d(TAG, "Discovered new Dino BLE peer: $devAddress")
+                Log.d(TAG, "Discovered new Dino BLE peer: [peer]")
                 RelayXCore.nativeRegisterPeer(coreNode.getHandle(), devAddress)
             }
             cleanExpiredPeers(now)
@@ -112,7 +112,7 @@ class BlePeerManager(
                 discoveredPeers[devAddress] = now
 
                 if (isNew) {
-                    Log.d(TAG, "Discovered new Dino BLE peer (batch): $devAddress")
+                    Log.d(TAG, "Discovered new Dino BLE peer (batch): [peer]")
                     RelayXCore.nativeRegisterPeer(coreNode.getHandle(), devAddress)
                 }
             }
@@ -131,7 +131,7 @@ class BlePeerManager(
             if (now - entry.value > PEER_EXPIRATION_MS) {
                 val peerAddr = entry.key
                 iterator.remove()
-                Log.d(TAG, "Evicting stale BLE peer: $peerAddr")
+                Log.d(TAG, "Evicting stale BLE peer: [peer]")
                 RelayXCore.nativeUnregisterPeer(coreNode.getHandle(), peerAddr)
             }
         }

@@ -50,11 +50,11 @@ class BleOutboundPoller(
                 if (pendingBytes.isNotEmpty()) {
                     val success = gattClient.writeChunkToPeer(peerId, pendingBytes)
                     if (!success) {
-                        Log.w(TAG, "Failed to write ${pendingBytes.size} bytes to peer $peerId")
+                        Log.w(TAG, "Failed to write ${pendingBytes.size} bytes to peer [peer]")
                     }
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Error polling outbound queue for peer $peerId", e)
+                Log.e(TAG, "Error polling outbound queue for peer [peer]", e)
             }
         }
     }

@@ -23,8 +23,8 @@
 //   500 Internal    — storage failure (rare).
 //
 // Deduplication: backed by the SQLite packets table (message_id PRIMARY KEY).
-// Blob validation: size <= MAX_PACKET_SIZE; no further cryptographic validation
-//                  (signature verification is out of scope for Phase 6 backend).
+// Blob validation: bounded size, structurally valid V2 packet, identity binding
+// and verified Ed25519 signature. Peer membership is not authenticated.
 //
 // Safety: request body size is capped at MAX_PACKET_SIZE*2 + 256 bytes
 //         (hex encoding doubles blob size; +256 covers JSON wrapper).

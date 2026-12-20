@@ -128,6 +128,17 @@ object DinoRuntime {
     // ── UI preferences ─────────────────────────────────────────────────────
 
     private fun uiPrefs() = appContext.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
+    private fun alertPrefs() = SecureIdentityStore.getSecurePrefs(appContext, "dino_secure_alerts")
+
+    private fun migrateSentAlerts() {
+        val legacy = uiPrefs()
+        val raw = legacy.getString(KEY_SENT, null) ?: return
+        val secure = alertPrefs()
+        if (!secure.contains(KEY_SENT)) {
+            check(secure.edit().putString(KEY_SENT, raw).commit()) { "Could not encrypt local alerts" }
+        }
+        check(legacy.edit().remove(KEY_SENT).commit()) { "Could not clear plaintext alerts" }
+    }
 
     fun isOnboardingDone(): Boolean = uiPrefs().getBoolean(KEY_ONBOARDED, false)
     fun setOnboardingDone() = uiPrefs().edit().putBoolean(KEY_ONBOARDED, true).apply()
@@ -147,6 +158,7 @@ object DinoRuntime {
                 return@execute
             }
             try {
+                migrateSentAlerts()
                 var stored = SecureIdentityStore.loadOrMigrateIdentity(appContext)
                 var created = false
 
@@ -280,7 +292,7 @@ object DinoRuntime {
                 )
             }
             result.onSuccess { id ->
-                saveSent(SentAlert(id, category.label, text, System.currentTimeMillis()))
+                runCatching { saveSent(SentAlert(id, category.label, text, System.currentTimeMillis())) }
                 logEvent("sent", "${category.label} alert created")
                 refreshPackets()
             }
@@ -324,7 +336,7 @@ object DinoRuntime {
     // ── Local logs ─────────────────────────────────────────────────────────
 
     private fun loadSent(): List<SentAlert> {
-        val raw = uiPrefs().getString(KEY_SENT, "[]") ?: "[]"
+        val raw = runCatching { alertPrefs().getString(KEY_SENT, "[]") }.getOrNull() ?: "[]"
         return runCatching {
             val arr = JSONArray(raw)
             (0 until arr.length()).map {
@@ -341,7 +353,7 @@ object DinoRuntime {
         list.forEach {
             arr.put(JSONObject().put("id", it.messageId).put("cat", it.category).put("text", it.text).put("t", it.timeMs))
         }
-        uiPrefs().edit().putString(KEY_SENT, arr.toString()).apply()
+        check(alertPrefs().edit().putString(KEY_SENT, arr.toString()).commit()) { "Could not persist encrypted alert" }
     }
 
     private fun loadEvents(): List<AppEvent> {

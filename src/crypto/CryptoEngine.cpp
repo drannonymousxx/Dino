@@ -1,6 +1,7 @@
 #include "relayx/crypto/CryptoEngine.hpp"
 #include "relayx/common/Constants.hpp"
 #include <cstring>
+#include <algorithm>
 
 #ifdef HAVE_LIBSODIUM
 #include <sodium.h>
@@ -18,12 +19,48 @@ Result<void> CryptoEngine::initialize() {
     return Result<void>(true);
 }
 
-std::vector<uint8_t> CryptoEngine::get_emergency_domain_key() {
-      auto key = generate_nonce();
-      auto extra = generate_nonce();
-      key.insert(key.end(), extra.begin(), extra.begin() + (SYMMETRIC_KEY_SIZE - key.size()));
-      return key;
-  }
+std::vector<uint8_t> CryptoEngine::generate_payload_key() {
+    std::vector<uint8_t> key(SYMMETRIC_KEY_SIZE);
+#ifdef HAVE_LIBSODIUM
+    randombytes_buf(key.data(), key.size());
+#else
+    // Explicit test-only build; real encryption is unavailable.
+    auto nonce = generate_nonce();
+    std::copy(nonce.begin(), nonce.end(), key.begin());
+#endif
+    return key;
+}
+
+std::vector<uint8_t> CryptoEngine::derive_payload_key(const PrivateKey& private_key) {
+    if (!private_key.is_valid()) return {};
+#ifdef HAVE_LIBSODIUM
+    static constexpr char context[] = "relayx/local-payload/v1";
+    std::vector<uint8_t> key(SYMMETRIC_KEY_SIZE);
+    if (crypto_generichash(key.data(), key.size(),
+            reinterpret_cast<const unsigned char*>(context), sizeof(context) - 1,
+            private_key.data(), private_key.size()) != 0) return {};
+    return key;
+#else
+    return {};
+#endif
+}
+
+std::vector<uint8_t> CryptoEngine::generate_nonce() {
+    std::vector<uint8_t> nonce(NONCE_SIZE, 0);
+#ifdef HAVE_LIBSODIUM
+    randombytes_buf(nonce.data(), NONCE_SIZE);
+#else
+#ifndef RELAYX_ALLOW_STUB_CRYPTO
+#error "Building without libsodium produces insecure binaries. Define RELAYX_ALLOW_STUB_CRYPTO to override."
+#endif
+    // Fallback: deterministic counter (NOT suitable for production use)
+    static uint8_t counter = 1;
+    for (std::size_t i = 0; i < NONCE_SIZE; ++i) {
+        nonce[i] = counter++;
+    }
+#endif
+    return nonce;
+}
 
 // ---------------------------------------------------------------------------
 // Canonical signed-byte construction for Ed25519

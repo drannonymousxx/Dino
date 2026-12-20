@@ -58,7 +58,7 @@ static Packet make_v2_packet(const DeviceIdentity& identity, uint64_t now) {
     std::vector<uint8_t> pt(plaintext.begin(), plaintext.end());
 
     auto nonce     = CryptoEngine::generate_nonce();
-    auto domain_key = CryptoEngine::get_emergency_domain_key();
+    auto domain_key = CryptoEngine::generate_payload_key();
 
     std::vector<uint8_t> aad = {
         static_cast<uint8_t>(PacketType::MESSAGE),

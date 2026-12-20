@@ -355,7 +355,7 @@ TEST_F(CryptoTest, VerifyFailsWithInvalidPublicKey) {
 // ===========================================================================
 
 TEST_F(CryptoTest, AeadEncryptDecryptSuccess) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto nonce = relayx::CryptoEngine::generate_nonce();
     std::vector<uint8_t> aad = {0x01, 0x02};
     std::vector<uint8_t> plaintext = {'H','e','l','l','o',' ','R','e','l','a','y','X'};
@@ -374,7 +374,7 @@ TEST_F(CryptoTest, AeadEncryptDecryptSuccess) {
 }
 
 TEST_F(CryptoTest, AeadDecryptFailsWithWrongKey) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto wrong_key = std::vector<uint8_t>(32, 0xFF);
     auto nonce = relayx::CryptoEngine::generate_nonce();
     std::vector<uint8_t> aad;
@@ -391,7 +391,7 @@ TEST_F(CryptoTest, AeadDecryptFailsWithWrongKey) {
 }
 
 TEST_F(CryptoTest, AeadDecryptFailsWithModifiedCiphertext) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto nonce = relayx::CryptoEngine::generate_nonce();
     std::vector<uint8_t> aad;
     std::vector<uint8_t> plaintext = {0xAA, 0xBB, 0xCC};
@@ -411,7 +411,7 @@ TEST_F(CryptoTest, AeadDecryptFailsWithModifiedCiphertext) {
 }
 
 TEST_F(CryptoTest, AeadDecryptFailsWithModifiedTag) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto nonce = relayx::CryptoEngine::generate_nonce();
     std::vector<uint8_t> aad;
     std::vector<uint8_t> plaintext = {0xDE, 0xAD, 0xBE, 0xEF};
@@ -431,7 +431,7 @@ TEST_F(CryptoTest, AeadDecryptFailsWithModifiedTag) {
 }
 
 TEST_F(CryptoTest, AeadDecryptFailsWithWrongNonce) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto nonce1 = relayx::CryptoEngine::generate_nonce();
     auto nonce2 = relayx::CryptoEngine::generate_nonce();
     std::vector<uint8_t> aad;
@@ -449,7 +449,7 @@ TEST_F(CryptoTest, AeadDecryptFailsWithWrongNonce) {
 }
 
 TEST_F(CryptoTest, AeadDecryptFailsWithModifiedAad) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto nonce = relayx::CryptoEngine::generate_nonce();
     std::vector<uint8_t> aad = {0xAA};
     std::vector<uint8_t> wrong_aad = {0xBB};
@@ -467,7 +467,7 @@ TEST_F(CryptoTest, AeadDecryptFailsWithModifiedAad) {
 }
 
 TEST_F(CryptoTest, AeadEncryptEmptyPayload) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto nonce = relayx::CryptoEngine::generate_nonce();
     std::vector<uint8_t> aad;
     std::vector<uint8_t> empty_plaintext;
@@ -484,7 +484,7 @@ TEST_F(CryptoTest, AeadEncryptEmptyPayload) {
 }
 
 TEST_F(CryptoTest, AeadEncryptMaxPayload) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto nonce = relayx::CryptoEngine::generate_nonce();
     std::vector<uint8_t> aad;
     std::vector<uint8_t> max_payload(relayx::MAX_PAYLOAD_SIZE, 0x42);
@@ -502,7 +502,7 @@ TEST_F(CryptoTest, AeadEncryptMaxPayload) {
 }
 
 TEST_F(CryptoTest, AeadDecryptFailsTooShortCiphertext) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto nonce = relayx::CryptoEngine::generate_nonce();
     std::vector<uint8_t> aad;
     // Too short: less than tag size
@@ -662,7 +662,7 @@ TEST_F(CryptoTest, V2FullProtocolRoundTrip) {
     std::vector<uint8_t> plaintext(plaintext_str.begin(), plaintext_str.end());
 
     // Keys and nonce
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto nonce = relayx::CryptoEngine::generate_nonce();
 
     // AAD: immutable header fields
@@ -717,12 +717,24 @@ TEST_F(CryptoTest, V2FullProtocolRoundTrip) {
     EXPECT_EQ(recovered, plaintext_str);
 }
 
+TEST_F(CryptoTest, InstallationPayloadKeysAreDistinct) {
+    auto first = relayx::DeviceIdentity::generate();
+    auto second = relayx::DeviceIdentity::generate();
+    ASSERT_TRUE(first.is_ok());
+    ASSERT_TRUE(second.is_ok());
+    auto key = relayx::CryptoEngine::derive_payload_key(first.value().private_key().value());
+    auto other = relayx::CryptoEngine::derive_payload_key(second.value().private_key().value());
+    ASSERT_EQ(key.size(), relayx::SYMMETRIC_KEY_SIZE);
+    EXPECT_EQ(key, relayx::CryptoEngine::derive_payload_key(first.value().private_key().value()));
+    EXPECT_NE(key, other);
+}
+
 // ===========================================================================
 // Phase 10 Hardening & Stress Tests (HARD-001, STRESS-005)
 // ===========================================================================
 
 TEST_F(CryptoTest, Hardening001_EmergencyDomainKeySizeIs32Bytes) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     EXPECT_EQ(key.size(), 32u);
     EXPECT_EQ(key.size(), relayx::SYMMETRIC_KEY_SIZE);
 }

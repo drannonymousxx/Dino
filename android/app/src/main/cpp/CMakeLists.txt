@@ -7,13 +7,24 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(RELAYX_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../..")
 
 include(FetchContent)
+set(SODIUM_DISABLE_TESTS ON CACHE BOOL "" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+FetchContent_Declare(libsodium
+    GIT_REPOSITORY https://github.com/robinlinden/libsodium-cmake.git
+    GIT_TAG 9b2848dfc1b917a9410f0de9d81059b26cbfaa8d
+)
+FetchContent_MakeAvailable(libsodium)
 
 set(HTTPLIB_USE_OPENSSL_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
 set(HTTPLIB_REQUIRE_OPENSSL OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_USE_ZLIB_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_USE_BROTLI_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_USE_ZSTD_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     httplib
     GIT_REPOSITORY https://github.com/yhirose/cpp-httplib.git
-    GIT_TAG v0.18.5
+    GIT_TAG 573302761d94ac186b892938e112fec4e337f6da # v0.72.0
 )
 FetchContent_MakeAvailable(httplib)
 
@@ -24,7 +35,6 @@ include_directories(
     ${RELAYX_ROOT_DIR}/gateway
     ${RELAYX_ROOT_DIR}/third_party/sqlite
     ${httplib_SOURCE_DIR}
-    ${RELAYX_ROOT_DIR}/build/_deps/httplib-src
 )
 
 # Core & Platform sources
@@ -54,16 +64,7 @@ add_library(relayx_jni SHARED
     ${RELAYX_ROOT_DIR}/third_party/sqlite/sqlite3.c
 )
 
-# Cryptography Mode Safety Guard:
-# Debug builds permit RELAYX_ALLOW_STUB_CRYPTO for developer testing.
-# Release builds strictly forbid stub cryptography and require HAVE_LIBSODIUM.
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    target_compile_definitions(relayx_jni PRIVATE RELAYX_ALLOW_STUB_CRYPTO=1)
-else()
-    if(NOT HAVE_LIBSODIUM)
-        message(FATAL_ERROR "Release/Production build error: Stub cryptography (RELAYX_ALLOW_STUB_CRYPTO) is strictly forbidden in non-Debug builds. Libsodium (HAVE_LIBSODIUM=1) is required.")
-    endif()
-endif()
+target_compile_definitions(relayx_jni PRIVATE HAVE_LIBSODIUM=1)
 
 target_compile_definitions(relayx_jni PRIVATE
     SQLITE_THREADSAFE=1
@@ -77,4 +78,5 @@ find_library(log-lib log)
 target_link_libraries(relayx_jni
     ${log-lib}
     httplib::httplib
+    sodium
 )

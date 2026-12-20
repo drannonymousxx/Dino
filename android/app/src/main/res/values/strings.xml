@@ -186,7 +186,7 @@
     <string name="settings_gateway_done">Gateway sync finished: %1$d packet(s) synced.</string>
     <string name="settings_gateway_failed">Gateway sync failed: %1$s</string>
     <string name="settings_reset_identity_sub">Erase this device\'s keys and create a new identity</string>
-    <string name="settings_privacy_body">Alerts are signed with a key that never leaves this device. Dino uses Bluetooth only to exchange alerts with nearby devices, does not use your location, and only contacts the internet when you run a gateway sync.</string>
+    <string name="settings_privacy_body">Alerts are signed with a device key. Alert contents use an installation-specific encryption key. Nearby devices relay packet metadata; recipient decryption and emergency-service delivery are not implemented. Gateway sync uses a trusted local network only.</string>
     <string name="settings_about_body">Dino offline emergency coordination.\nVersion %1$s</string>
     <string name="profile_body">Device ID:\n%1$s\n\nPublic key:\n%2$s</string>
     <string name="profile_copy">Copy ID</string>

@@ -7,7 +7,7 @@ import androidx.security.crypto.MasterKey
 
 /**
  * SecureIdentityStore — Hardware-backed Keystore storage for device keys and migration.
- * Uses EncryptedSharedPreferences with MasterKey (AES-256 GCM) on Android, with fallback for unit tests.
+ * Uses EncryptedSharedPreferences with MasterKey (AES-256 GCM) on Android, with explicit secure-storage dependencies in unit tests.
  */
 object SecureIdentityStore {
 
@@ -24,29 +24,23 @@ object SecureIdentityStore {
         val privKeyHex: String
     )
 
-    private fun getSecurePrefs(context: Context): SharedPreferences {
-        return try {
-            val masterKey = MasterKey.Builder(context)
-                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                .build()
-            EncryptedSharedPreferences.create(
-                context,
-                SECURE_PREFS_NAME,
-                masterKey,
-                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-            )
-        } catch (e: Exception) {
-            // Fallback to standard private preferences for JVM test execution / unsupported KeyStore environments
-            context.getSharedPreferences(SECURE_PREFS_NAME, Context.MODE_PRIVATE)
-        }
+    internal fun getSecurePrefs(context: Context, name: String = SECURE_PREFS_NAME): SharedPreferences {
+        val masterKey = MasterKey.Builder(context)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        return EncryptedSharedPreferences.create(
+            context,
+            name,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
     }
 
     /**
      * Loads identity from secure storage. If legacy plaintext identity exists, performs safe migration.
      */
-    fun loadOrMigrateIdentity(context: Context): StoredIdentity? {
-        val securePrefs = getSecurePrefs(context)
+    internal fun loadOrMigrateIdentity(context: Context, securePrefs: SharedPreferences = getSecurePrefs(context)): StoredIdentity? {
         var pubHex = securePrefs.getString(KEY_PUB_HEX, "") ?: ""
         var privHex = securePrefs.getString(KEY_PRIV_HEX, "") ?: ""
         var devId = securePrefs.getString(KEY_DEV_ID, "") ?: ""
@@ -71,14 +65,14 @@ object SecureIdentityStore {
                 return null
             }
             // Migrate legacy plaintext keys into secure storage
-            securePrefs.edit()
+            check(securePrefs.edit()
                 .putString(KEY_PUB_HEX, legPub)
                 .putString(KEY_PRIV_HEX, legPriv)
                 .putString(KEY_DEV_ID, legDev)
-                .apply()
+                .commit()) { "Could not persist encrypted identity" }
 
             // Remove legacy plaintext representation only after successful write
-            legacyPrefs.edit().clear().apply()
+            check(legacyPrefs.edit().clear().commit()) { "Could not clear legacy identity" }
 
             return StoredIdentity(legDev, legPub, legPriv)
         }
@@ -89,23 +83,22 @@ object SecureIdentityStore {
     /**
      * Saves identity to secure storage.
      */
-    fun saveIdentity(context: Context, identity: StoredIdentity) {
-        val securePrefs = getSecurePrefs(context)
-        securePrefs.edit()
+    internal fun saveIdentity(context: Context, identity: StoredIdentity, securePrefs: SharedPreferences = getSecurePrefs(context)) {
+        check(securePrefs.edit()
             .putString(KEY_PUB_HEX, identity.pubKeyHex)
             .putString(KEY_PRIV_HEX, identity.privKeyHex)
             .putString(KEY_DEV_ID, identity.deviceId)
-            .apply()
+            .commit()) { "Could not persist encrypted identity" }
 
         // Ensure legacy plaintext preference file is cleared
-        context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply()
+        check(context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()) { "Could not clear legacy identity" }
     }
 
     /**
      * Clears all identity key material from secure and legacy storage.
      */
-    fun clearIdentity(context: Context) {
-        getSecurePrefs(context).edit().clear().apply()
-        context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply()
+    internal fun clearIdentity(context: Context, securePrefs: SharedPreferences = getSecurePrefs(context)) {
+        check(securePrefs.edit().clear().commit()) { "Could not clear secure identity" }
+        check(context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()) { "Could not clear legacy identity" }
     }
 }

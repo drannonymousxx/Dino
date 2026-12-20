@@ -73,25 +73,30 @@ static std::string json_escape(const std::string& s) {
     return out;
 }
 
-static void parse_url_host_port(const std::string& url, std::string& host, int& port) {
+static bool parse_url_host_port(const std::string& url, std::string& host, int& port) {
     host = "127.0.0.1";
     port = 8080;
 
     std::string s = url;
-    if (s.rfind("http://", 0) == 0) s = s.substr(7);
-    if (s.rfind("https://", 0) == 0) s = s.substr(8);
+    if (s.rfind("http://", 0) != 0) return false;
+    s = s.substr(7);
+    if (s.empty() || s.find_first_of("/@?#\\ \t\r\n") != std::string::npos) return false;
 
     auto pos = s.find(':');
     if (pos != std::string::npos) {
         host = s.substr(0, pos);
         try {
-            port = std::stoi(s.substr(pos + 1));
+            std::size_t consumed = 0;
+            const std::string port_string = s.substr(pos + 1);
+            port = std::stoi(port_string, &consumed);
+            if (consumed != port_string.size()) return false;
         } catch (...) {
-            port = 8080;
+            return false;
         }
     } else if (!s.empty()) {
         host = s;
     }
+    return !host.empty() && port > 0 && port <= 65535;
 }
 
 std::string AndroidNodeBridge::version_string() {
@@ -99,6 +104,7 @@ std::string AndroidNodeBridge::version_string() {
 }
 
 std::string AndroidNodeBridge::generate_identity_json() {
+    if (CryptoEngine::initialize().is_err()) return "{}";
     auto gen_res = DeviceIdentity::generate();
     if (gen_res.is_err()) {
         return "{}";
@@ -174,6 +180,10 @@ Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode> AndroidNodeBridge::cr
     const std::string& hex_priv_key,
     bool is_gateway
 ) {
+    if (CryptoEngine::initialize().is_err()) {
+        return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
+            StoreErrorCode::DatabaseError, "Cryptography initialization failed");
+    }
     if (db_path.empty()) {
         return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
             StoreErrorCode::InvalidInput, "Database path cannot be empty");
@@ -240,7 +250,7 @@ Result<std::string, PacketErrorCode> AndroidNodeBridge::create_and_sign_packet(
 
     uint64_t NOW = now_epoch();
     auto nonce = CryptoEngine::generate_nonce();
-    auto key   = CryptoEngine::get_emergency_domain_key();
+    auto key   = CryptoEngine::derive_payload_key(identity_.private_key().value());
 
     std::vector<uint8_t> aad = {
         static_cast<uint8_t>(type),
@@ -335,7 +345,10 @@ Result<std::size_t, PacketErrorCode> AndroidNodeBridge::sync_gateway(const std::
 
     std::string host;
     int port = 8080;
-    parse_url_host_port(backend_url, host, port);
+    if (!parse_url_host_port(backend_url, host, port)) {
+        return Result<std::size_t, PacketErrorCode>(
+            PacketErrorCode::MalformedPacket, "Use an explicit HTTP gateway on a trusted local network");
+    }
 
     gateway::GatewayClient client(host, port);
     gateway::GatewaySync sync_orchestrator(store_, client);

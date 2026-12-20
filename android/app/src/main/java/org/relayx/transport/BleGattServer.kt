@@ -53,13 +53,13 @@ class BleGattServer(
         override fun onConnectionStateChange(device: BluetoothDevice?, status: Int, newState: Int) {
             val devAddress = device?.address ?: return
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                Log.i(TAG, "Peer connected to GATT Server: $devAddress")
+                Log.i(TAG, "Peer connected to GATT Server: [peer]")
                 synchronized(connectedDevices) {
                     connectedDevices.add(devAddress)
                 }
                 RelayXCore.nativeRegisterPeer(coreNode.getHandle(), devAddress)
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                Log.i(TAG, "Peer disconnected from GATT Server: $devAddress")
+                Log.i(TAG, "Peer disconnected from GATT Server: [peer]")
                 synchronized(connectedDevices) {
                     connectedDevices.remove(devAddress)
                 }
@@ -87,7 +87,7 @@ class BleGattServer(
                     try {
                         gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value)
                     } catch (e: Exception) {
-                        Log.e(TAG, "Failed to send GATT response to $devAddress", e)
+                        Log.e(TAG, "Failed to send GATT response to [peer]", e)
                     }
                 }
             } else {

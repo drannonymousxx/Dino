@@ -1,6 +1,7 @@
-﻿# Build directories and outputs
+# Build directories and outputs
 build/
 build_*/
+build-*/
 out/
 cmake-build-*/
 CMakeFiles/
@@ -62,11 +63,33 @@ Thumbs.db
 # Documentation and internal development notes
 # These are excluded from the public repository.
 # All files are preserved locally.
-*.md
-*.MD
 AGENTS.md
-docs/
+docs/*
+!docs/ARCHITECTURE.md
+!docs/PUBLIC_REPOSITORY_SECURITY_AUDIT.md
 
 # Design inspiration and reference screenshots
 # Private reference material — not required to build or run the app.
 Assets/Screen Replation Inspo/
+
+# Credential material and diagnostic exports
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.hprof
+*.pcap
+*.pcapng
+*.bugreport
+*.trace
+.envrc
+credentials*.json
+service-account*.json
+private-data/
+local-data/
+exports/

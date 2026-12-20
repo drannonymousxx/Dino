@@ -90,7 +90,7 @@ int main() {
     std::string plaintext = "Encrypted emergency payload";
     std::vector<uint8_t> plaintext_bytes(plaintext.begin(), plaintext.end());
     auto nonce = relayx::CryptoEngine::generate_nonce();
-    auto domain_key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto domain_key = relayx::CryptoEngine::generate_payload_key();
 
     // Build AAD from immutable header fields
     std::vector<uint8_t> aad = {

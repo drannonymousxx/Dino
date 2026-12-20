@@ -379,7 +379,7 @@ TEST_F(SecurityNegativeTest, ReplayAttackPrevented) {
 // ===========================================================================
 
 TEST_F(SecurityNegativeTest, AeadCiphertextShorterThanTagFails) {
-    auto key = relayx::CryptoEngine::get_emergency_domain_key();
+    auto key = relayx::CryptoEngine::generate_payload_key();
     auto nonce = relayx::CryptoEngine::generate_nonce();
     std::vector<uint8_t> aad;
     // 1 byte ciphertext — can't hold 16-byte Poly1305 tag

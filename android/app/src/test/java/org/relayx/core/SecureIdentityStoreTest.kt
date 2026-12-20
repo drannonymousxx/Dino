@@ -49,7 +49,7 @@ class SecureIdentityStoreTest {
             secureStorageMap.clear()
             mockSecureEditor
         }
-        `when`(mockSecureEditor.apply()).thenAnswer { null }
+        `when`(mockSecureEditor.commit()).thenReturn(true)
 
         // Mock Legacy Preferences behavior
         `when`(mockLegacyPrefs.getString(anyString(), anyString())).thenAnswer { inv ->
@@ -68,7 +68,7 @@ class SecureIdentityStoreTest {
             legacyStorageMap.clear()
             mockLegacyEditor
         }
-        `when`(mockLegacyEditor.apply()).thenAnswer { null }
+        `when`(mockLegacyEditor.commit()).thenReturn(true)
 
         `when`(mockContext.getSharedPreferences(anyString(), anyInt())).thenAnswer { inv ->
             val name = inv.getArgument<String>(0)
@@ -84,9 +84,9 @@ class SecureIdentityStoreTest {
             privKeyHex = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
         )
 
-        SecureIdentityStore.saveIdentity(mockContext, testIdentity)
+        SecureIdentityStore.saveIdentity(mockContext, testIdentity, mockSecurePrefs)
 
-        val loaded = SecureIdentityStore.loadOrMigrateIdentity(mockContext)
+        val loaded = SecureIdentityStore.loadOrMigrateIdentity(mockContext, mockSecurePrefs)
         assertNotNull(loaded)
         assertEquals(testIdentity.deviceId, loaded?.deviceId)
         assertEquals(testIdentity.pubKeyHex, loaded?.pubKeyHex)
@@ -105,7 +105,7 @@ class SecureIdentityStoreTest {
         legacyStorageMap["priv_key_hex"] = legPriv
 
         // Perform migration load
-        val migrated = SecureIdentityStore.loadOrMigrateIdentity(mockContext)
+        val migrated = SecureIdentityStore.loadOrMigrateIdentity(mockContext, mockSecurePrefs)
 
         assertNotNull("Migrated identity must not be null", migrated)
         assertEquals(legDev, migrated?.deviceId)
@@ -125,7 +125,7 @@ class SecureIdentityStoreTest {
         legacyStorageMap["pub_key_hex"] = "invalid_short_hex"
         legacyStorageMap["priv_key_hex"] = "invalid_priv_hex"
 
-        val result = SecureIdentityStore.loadOrMigrateIdentity(mockContext)
+        val result = SecureIdentityStore.loadOrMigrateIdentity(mockContext, mockSecurePrefs)
         assertNull("Corrupted legacy identity must return null", result)
     }
 
@@ -136,11 +136,11 @@ class SecureIdentityStoreTest {
             pubKeyHex = "f".repeat(64),
             privKeyHex = "e".repeat(128)
         )
-        SecureIdentityStore.saveIdentity(mockContext, testIdentity)
+        SecureIdentityStore.saveIdentity(mockContext, testIdentity, mockSecurePrefs)
 
-        SecureIdentityStore.clearIdentity(mockContext)
+        SecureIdentityStore.clearIdentity(mockContext, mockSecurePrefs)
 
-        val loaded = SecureIdentityStore.loadOrMigrateIdentity(mockContext)
+        val loaded = SecureIdentityStore.loadOrMigrateIdentity(mockContext, mockSecurePrefs)
         assertNull("Cleared identity must be null", loaded)
         assertTrue(secureStorageMap.isEmpty())
         assertTrue(legacyStorageMap.isEmpty())

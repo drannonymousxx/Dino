@@ -52,13 +52,13 @@ class BleGattClient(
             val conn = activeConnections[devAddress] ?: return
 
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                Log.w(TAG, "GATT connection status error: $status for peer $devAddress")
+                Log.w(TAG, "GATT connection status error: $status for peer [peer]")
                 disconnectPeer(devAddress)
                 return
             }
 
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                Log.i(TAG, "Connected to GATT Server: $devAddress. Discovering services...")
+                Log.i(TAG, "Connected to GATT Server: [peer]. Discovering services...")
                 conn.state = PeerLinkState.CONNECTING
                 try {
                     gatt.discoverServices()
@@ -67,7 +67,7 @@ class BleGattClient(
                     disconnectPeer(devAddress)
                 }
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                Log.i(TAG, "Disconnected from GATT Server: $devAddress")
+                Log.i(TAG, "Disconnected from GATT Server: [peer]")
                 disconnectPeer(devAddress)
             }
         }
@@ -77,14 +77,14 @@ class BleGattClient(
             val conn = activeConnections[devAddress] ?: return
 
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                Log.e(TAG, "Service discovery failed with status $status for $devAddress")
+                Log.e(TAG, "Service discovery failed with status $status for [peer]")
                 disconnectPeer(devAddress)
                 return
             }
 
             val service = gatt.getService(BlePeerManager.SERVICE_UUID)
             if (service == null) {
-                Log.w(TAG, "RelayX Service UUID not found on remote peer $devAddress")
+                Log.w(TAG, "RelayX Service UUID not found on remote peer [peer]")
                 disconnectPeer(devAddress)
                 return
             }
@@ -93,7 +93,7 @@ class BleGattClient(
             conn.txChar = service.getCharacteristic(BlePeerManager.TX_CHARACTERISTIC_UUID)
 
             if (conn.rxChar == null) {
-                Log.w(TAG, "RelayX RX Characteristic missing on $devAddress")
+                Log.w(TAG, "RelayX RX Characteristic missing on [peer]")
                 disconnectPeer(devAddress)
                 return
             }
@@ -114,7 +114,7 @@ class BleGattClient(
 
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 conn.mtu = mtu
-                Log.i(TAG, "MTU negotiated to $mtu bytes for $devAddress")
+                Log.i(TAG, "MTU negotiated to $mtu bytes for [peer]")
             } else {
                 conn.mtu = DEFAULT_ATT_MTU
             }
@@ -141,7 +141,7 @@ class BleGattClient(
             val conn = activeConnections[devAddress] ?: return
             conn.isWritePending = false
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                Log.w(TAG, "Characteristic write failed with status $status to $devAddress")
+                Log.w(TAG, "Characteristic write failed with status $status to [peer]")
             }
         }
     }
@@ -170,7 +170,7 @@ class BleGattClient(
 
         conn.state = PeerLinkState.READY
         RelayXCore.nativeRegisterPeer(coreNode.getHandle(), conn.device.address)
-        Log.i(TAG, "Peer ${conn.device.address} link READY for transmission.")
+        Log.i(TAG, "Peer [peer] link READY for transmission.")
     }
 
     fun connectToPeer(device: BluetoothDevice): Boolean {
@@ -197,11 +197,11 @@ class BleGattClient(
             conn.gatt = gatt
             gatt != null
         } catch (e: SecurityException) {
-            Log.e(TAG, "SecurityException connecting GATT to $devAddress", e)
+            Log.e(TAG, "SecurityException connecting GATT to [peer]", e)
             activeConnections.remove(devAddress)
             false
         } catch (e: Exception) {
-            Log.e(TAG, "Error connecting GATT to $devAddress", e)
+            Log.e(TAG, "Error connecting GATT to [peer]", e)
             activeConnections.remove(devAddress)
             false
         }

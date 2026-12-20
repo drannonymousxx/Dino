@@ -65,7 +65,7 @@ include(FetchContent)
 FetchContent_Declare(
     libsodium
     GIT_REPOSITORY https://github.com/robinlinden/libsodium-cmake.git
-    GIT_TAG master
+    GIT_TAG 9b2848dfc1b917a9410f0de9d81059b26cbfaa8d
 )
 
 FetchContent_MakeAvailable(libsodium)
@@ -73,10 +73,13 @@ FetchContent_MakeAvailable(libsodium)
 # cpp-httplib — header-only HTTP/1.1 client+server (Phase 6 gateway+backend)
 set(HTTPLIB_USE_OPENSSL_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
 set(HTTPLIB_REQUIRE_OPENSSL OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_USE_ZLIB_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_USE_BROTLI_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_USE_ZSTD_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     httplib
     GIT_REPOSITORY https://github.com/yhirose/cpp-httplib.git
-    GIT_TAG v0.18.5
+    GIT_TAG 573302761d94ac186b892938e112fec4e337f6da # v0.72.0
 )
 FetchContent_MakeAvailable(httplib)
 
@@ -235,7 +238,7 @@ enable_testing()
 FetchContent_Declare(
     googletest
     GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG v1.14.0
+    GIT_TAG f8d7d77c06936315286eb55f8de22cd23c188571 # v1.14.0
 )
 
 # Prevent overriding the parent project's compiler/linker settings on Windows

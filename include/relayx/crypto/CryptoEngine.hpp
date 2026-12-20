@@ -26,8 +26,11 @@ class CryptoEngine {
 public:
     static Result<void> initialize();
 
-    // Standard emergency domain key for broadcast messages
-    static std::vector<uint8_t> get_emergency_domain_key();
+    // Random symmetric key for standalone demonstrations and tests.
+    static std::vector<uint8_t> generate_payload_key();
+
+    // Derive an installation-specific payload key from its private identity.
+    static std::vector<uint8_t> derive_payload_key(const PrivateKey& private_key);
 
     // Construct canonical signed byte sequence
     static std::vector<uint8_t> compute_signed_bytes(const Packet& packet);

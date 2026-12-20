@@ -125,7 +125,11 @@ bool PacketServer::ensure_schema() {
 PacketServer::PacketServer(const std::string& db_path)
     : svr_(std::make_unique<httplib::Server>())
 {
-    CryptoEngine::initialize();
+    if (CryptoEngine::initialize().is_err()) {
+        throw std::runtime_error("Cryptography initialization failed");
+    }
+    svr_->set_payload_max_length(relayx::MAX_PACKET_SIZE * 2 + 256);
+    svr_->set_default_headers({{"Cache-Control", "no-store"}, {"X-Content-Type-Options", "nosniff"}});
     if (!open_db(db_path)) {
         throw std::runtime_error("PacketServer: failed to open backend DB at " + db_path);
     }
@@ -261,8 +265,13 @@ void PacketServer::handle_ingest(const httplib::Request& req,
         return;
     }
 
-    // Cryptographic signature and trust validation for authenticated packets
-    if (pkt.protocol_version().value() == 2) {
+    // Only authenticated V2 packets are accepted by the gateway.
+    if (pkt.protocol_version().value() != 2) {
+        res.status = 403;
+        res.set_content("{\"error\":\"authenticated protocol required\"}", "application/json");
+        return;
+    }
+    {
         DefaultTrustPolicy trust_policy;
         if (!trust_policy.is_trusted(pkt.origin_device_id(), pkt.public_key())) {
             res.status = 403;
@@ -416,7 +425,6 @@ void PacketServer::handle_list(const httplib::Request& /*req*/,
     body += std::to_string(stored_count());
     body += '}';
 
-    res.set_header("Access-Control-Allow-Origin", "*");
     res.set_content(body, "application/json");
     res.status = 200;
 }

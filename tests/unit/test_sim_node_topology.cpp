@@ -51,7 +51,7 @@ static Packet make_v2_packet(const DeviceIdentity& identity, uint32_t ttl = 4) {
     );
     std::vector<uint8_t> pt = {'H', 'e', 'l', 'l', 'o'};
     auto nonce = CryptoEngine::generate_nonce();
-    auto key   = CryptoEngine::get_emergency_domain_key();
+    auto key   = CryptoEngine::generate_payload_key();
     std::vector<uint8_t> aad = {
         static_cast<uint8_t>(PacketType::MESSAGE),
         static_cast<uint8_t>(Priority::CRITICAL)
