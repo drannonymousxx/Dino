@@ -28,13 +28,31 @@ object SecureIdentityStore {
         val masterKey = MasterKey.Builder(context)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
             .build()
-        return EncryptedSharedPreferences.create(
+        val secure = EncryptedSharedPreferences.create(
             context,
             name,
             masterKey,
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
         )
+        // Older builds could fall back to plaintext using this same file name.
+        // Remove those raw keys only after their encrypted replacement is durable.
+        if (name == SECURE_PREFS_NAME) {
+            val raw = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+            val keys = listOf(KEY_PUB_HEX, KEY_PRIV_HEX, KEY_DEV_ID)
+            if (keys.any { raw.contains(it) }) {
+                val edit = secure.edit()
+                for (key in keys) {
+                    val value = raw.getString(key, null)
+                    if (value != null && !secure.contains(key)) edit.putString(key, value)
+                }
+                check(edit.commit()) { "Could not encrypt previous identity" }
+                val cleanup = raw.edit()
+                keys.forEach { cleanup.remove(it) }
+                check(cleanup.commit()) { "Could not clear previous plaintext identity" }
+            }
+        }
+        return secure
     }
 
     /**

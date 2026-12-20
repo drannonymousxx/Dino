@@ -178,7 +178,8 @@ object DinoRuntime {
                 val privHex = stored.privKeyHex
                 val devId = stored.deviceId
 
-                if (!RelayXCore.isValidHex(pubHex, 64) || !RelayXCore.isValidHex(privHex, 128)) {
+                if (!RelayXCore.isValidHex(pubHex, 64) || !RelayXCore.isValidHex(privHex, 128) ||
+                    pubHex.chunked(2).distinct().size == 1 || privHex.chunked(2).distinct().size == 1) {
                     postState(SetupState.Corrupted)
                     return@execute
                 }

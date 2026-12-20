@@ -16,6 +16,9 @@
 #include <chrono>
 #include <iomanip>
 #include <sstream>
+#ifdef HAVE_LIBSODIUM
+#include <sodium.h>
+#endif
 
 namespace relayx {
 namespace android {
@@ -216,6 +219,18 @@ Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode> AndroidNodeBridge::cr
             return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
                 StoreErrorCode::InvalidInput, "Constructed key material invalid");
         }
+#ifdef HAVE_LIBSODIUM
+        unsigned char expected_public[crypto_sign_PUBLICKEYBYTES];
+        unsigned char expected_secret[crypto_sign_SECRETKEYBYTES];
+        const bool valid_pair = crypto_sign_seed_keypair(expected_public, expected_secret, priv_key.data()) == 0
+            && sodium_memcmp(expected_public, pub_key.data(), pub_key.size()) == 0
+            && sodium_memcmp(expected_secret, priv_key.data(), priv_key.size()) == 0;
+        sodium_memzero(expected_secret, sizeof expected_secret);
+        if (!valid_pair) {
+            return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(
+                StoreErrorCode::InvalidInput, "Invalid Ed25519 identity; reset the device identity");
+        }
+#endif
         identity = DeviceIdentity(std::move(pub_key), std::move(priv_key));
     } else {
         return Result<std::unique_ptr<AndroidNodeBridge>, StoreErrorCode>(

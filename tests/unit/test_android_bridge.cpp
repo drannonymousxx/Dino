@@ -79,6 +79,12 @@ TEST(AndroidBridgeTest, NodeCreateWithHexKeys) {
     EXPECT_EQ(node->device_id_string(), gen.value().device_id().to_string());
 }
 
+TEST(AndroidBridgeTest, RejectsLegacyStubIdentity) {
+    auto res = AndroidNodeBridge::create(make_db_path("legacy_stub"), std::string(64, '1'),
+                                         std::string(128, '2'), false);
+    EXPECT_TRUE(res.is_err());
+}
+
 TEST(AndroidBridgeTest, NodeCreateWithInvalidHexKeysFails) {
     std::string db_path = make_db_path("invalid_hex");
 
